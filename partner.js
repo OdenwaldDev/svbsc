@@ -243,6 +243,7 @@
     if(einstieg.get('stadion')==='1')platzwahlOeffnen(direktAngebotQuelle()?.wert?.paket);
     else if(einstieg.get('angebot')==='1')angebotAnzeigen();
     else if(einstieg.get('entwurf')==='1'&&TV()&&D.vertrag_darf===true)direktEntwurfBearbeiten();
+    else if(einstieg.get('av')==='1'&&TV())avStart();
     if(S.nennOffen&&S.ergebnis&&!demo())nennungSenden();
     partnerWand(); zieleStation();
     // Nach dem Neuladen (Tab vom Browser verworfen) an derselben Stelle weiter, dann erst der Hinweis
@@ -1188,7 +1189,7 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
     const edit=TV()&&D.vertrag_darf===true&&!fertig(), angebot=D.konditionen&&!S.konditionen&&!S.angebot&&!fertig();
     box.hidden=!(edit||angebot||S.konditionen); if(box.hidden)return;
     const stand=JSON.stringify([edit,!!angebot,S.konditionen?.id||null]);if(box.dataset?.stand===stand)return;if(box.dataset)box.dataset.stand=stand;
-    box.innerHTML=(S.konditionen?'<p>Vereinbarte Konditionen gelten für diese Auswahl. Bei einer Änderung gelten wieder die regulären Preise.</p>':'')+(angebot?'<button type="button" class="knopf-w" id="pdKondUebernehmen">Vereinbarte Auswahl übernehmen</button>':'')+(edit?'<button type="button" class="knopf-w" id="pdKondBearbeiten">Konditionen im Termin</button><button type="button" class="knopf-w" id="pdEntwurfVorbereiten">Angebot vorbereiten</button>':'');
+    box.innerHTML=(S.konditionen?'<p>Vereinbarte Konditionen gelten für diese Auswahl. Bei einer Änderung gelten wieder die regulären Preise.</p>':'')+(angebot?'<button type="button" class="knopf-w" id="pdKondUebernehmen">Vereinbarte Auswahl übernehmen</button>':'')+(edit?'<button type="button" class="knopf-w" id="pdKondBearbeiten">Nachlass und Sonderkonditionen</button><button type="button" class="knopf-w" id="pdEntwurfVorbereiten">Vorschau für die Firma</button>':'');
     const vorbereitung=$('#pdEntwurfVorbereiten');if(vorbereitung)vorbereitung.onclick=direktEntwurfBearbeiten;
     const u=$('#pdKondUebernehmen');if(u)u.onclick=()=>konditionenUebernehmen(D.konditionen,true);
     const e=$('#pdKondBearbeiten');if(e)e.onclick=()=>konditionenOeffnen();
@@ -1303,16 +1304,17 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
     const leer=!S.korb.filter(e=>e.key!=='spende').length;
     const basis=PLIB.rechnen(posOhneSpende(),L,1).netto_jahr, spar=n=>basis>0?' Das spart '+eur(Math.round(basis*n*(n>=3?.10:.05)*100)/100).replace(' ','\u00a0')+'.':'', fd=fristDatum(c), fristVorbei=!!(fd&&fd<iso(new Date())), en=ende(c), endeTxt=datum(en||endeNach(S.saisons));
     const spOffen=!!sp||leer||S.spendeAuf;
-    K.innerHTML=`<h2 class="g">Eure Auswahl</h2>
+    K.innerHTML=`${avHtml()}<h2 class="g">Eure Auswahl</h2>
       <p class="lead">${leer&&!sp?'Noch leer. Nehmt oben ein Paket, Bausteine kommen nach Wunsch dazu.':S.konditionen?'Die vereinbarte Auswahl steht. Prüft sie kurz, dann geht es zum Abschluss.':'Legt noch die Laufzeit fest, dann geht es zum Abschluss.'}</p>${leer&&!sp?'<button type="button" class="knopf-w kurz" data-zu="pakete">Zu den Paketen</button>':''}
       ${leer?'':`<div class="korb">${S.korb.filter(e=>e.key!=='spende').map(zeile).join('')}</div>`}
       ${S.wl.length?`<p class="wl-n">Vorgemerkt: ${esc(S.wl.map(w=>(lk(w.key)||{}).titel+(w.mannschaft?' ('+mn(w.mannschaft)+')':'')).join(', '))}</p>`:''}
-      ${TV()?`<div class="sonst" id="sonst"><label>Sonstiges, im Termin vereinbart<input id="soT" maxlength="80" placeholder="z. B. Vereinsheim-Abend" enterkeyhint="next"></label><label>Preis netto<input id="soP" type="text" inputmode="decimal" enterkeyhint="done"></label><button type="button" id="soAdd">Dazu</button></div>`:''}
+      ${TV()?`<div class="sonst" id="sonst"><label>Eigene Leistung, die nicht im Katalog steht<input id="soT" maxlength="80" placeholder="z. B. Vereinsheim-Abend" enterkeyhint="next"></label><label>Preis netto<input id="soP" type="text" inputmode="decimal" enterkeyhint="done"></label><button type="button" id="soAdd">Dazu</button><p class="sonst-n">Nur für etwas, das im Gespräch eigens vereinbart wurde. Es steht mit genau diesem Text und Preis im Vertrag.</p></div>`:''}
       ${c.hat_saison?`<div class="unter" id="laufzeit"><h3 id="lzK">Laufzeit</h3><div class="opts drei${S.saisons>3?' pd-vier':''}" role="radiogroup" aria-labelledby="lzK">${[[1,'1 Saison',S.auto?'Bis '+datum(endeNach(1))+', danach jedes Jahr neu.':'Endet am '+datum(endeNach(1))+' von selbst.'],[2,'2 Saisons','Preis fest bis '+datum(endeNach(2))+'.'+spar(2)],[3,'3 Saisons','Preis fest bis '+datum(endeNach(3))+'.'+spar(3)],...(S.saisons>3?[[S.saisons,S.saisons+' Saisons','Vereinbart bis '+datum(endeNach(S.saisons))+'.']]:[])].map(([n,t,s])=>`<button type="button" class="opt${S.saisons===n?' on':''}" data-sa="${n}" role="radio" aria-checked="${S.saisons===n}" tabindex="${S.saisons===n?0:-1}"><b>${t}</b><small>${s}</small></button>`).join('')}</div>
         <div class="opts" role="radiogroup" aria-label="Start">${[['jetzt','Ab sofort','Gleich los, bis zum '+datum((+String(D.saison).slice(0,4)+S.saisons)+'-06-30')+'.'],['naechste','Ab Saison '+saisonTxt(D.naechste_saison),'Los geht es am '+datum(String(D.naechste_saison).slice(0,10))+'. Zahlen müsst ihr erst zum Start.'],...(S.start==='vereinbart'?[['vereinbart','Vereinbart ab '+datum(beginn()),'So steht der Beginn in eurer Vereinbarung.']]:[])].map(([k,t,s])=>{ const aus=k==='jetzt'&&naechsteDrin;
           return `<button type="button" class="opt${S.start===k?' on':''}" data-st="${k}" role="radio" aria-checked="${S.start===k}" tabindex="${S.start===k?0:-1}"${aus?' disabled':''}><b>${t}</b><small>${aus?'Ein Baustein ist erst ab '+saisonTxt(D.naechste_saison)+' frei':s}</small></button>`; }).join('')}</div>
         ${S.start==='jetzt'&&iso(new Date())>String(D.saison).slice(0,10)?`<p class="einmal lz-notiz">Berechnet wird die ganze Saison ${saisonTxt(D.saison)}, auch wenn sie schon läuft. Lieber mit einer neuen Saison anfangen? Dann oben „Ab Saison ${saisonTxt(D.naechste_saison)}“ wählen. Zahlen müsst ihr dann erst zum Start.${S.saisons===1&&basis>0?` Nehmt ihr zwei Saisons, seid ihr bis zum ${datum(endeNach(2))} dabei und spart ${eur(Math.round(basis*2*.05*100)/100).replace(' ','\u00a0')}.`:''}</p>`:''}
         <button type="button" class="sw${S.auto?' on':''}${fristVorbei?' aus':''}" id="swAuto" role="switch" aria-checked="${S.auto}"${fristVorbei?' aria-disabled="true"':''}><span>Automatisch verlängern<small>${fristVorbei?`Bei diesem Start ist die Kündigungsfrist dieser Saison schon vorbei. Mit zwei Saisons oder dem Start zur nächsten Saison lässt sich die Verlängerung einschalten.`:S.auto?`An. ${S.saisons>1?'Danach verlängert sich der Vertrag um je eine Saison, dann zum Preis ohne Laufzeitvorteil.':'Verlängert sich um je eine Saison.'} Kündigen geht bis zum ${fd?datum(fd):'31.03.'}, ${V.email?'eine Mail an '+esc(V.email)+' genügt':'eine kurze Mail genügt'}.`:`Aus. Der Vertrag endet am ${endeTxt} von selbst.`}</small></span><span class="schalter" aria-hidden="true"><i></i></span></button></div>`:leer?'':`<div class="unter"><h3>Laufzeit</h3><p class="einmal">Einmalige Leistung. Es gibt keine Laufzeit und nichts zu kündigen.</p></div>`}
+      ${avZahlHtml(c)}
       ${spOffen?'':`<div class="unter"><button type="button" class="textknopf" id="spAuf">Zusätzlich etwas ohne Gegenleistung geben? Spende hinzufügen</button></div>`}
       <div class="unter"${spOffen?'':' hidden'}><h3>Spende</h3><div class="sp"><div style="font-size:16px;line-height:1.5">Für eine Spende gibt es keine Gegenleistung. Du bestimmst, wofür wir das Geld einsetzen.</div>
         <div class="sp-b">${[50,100,250,500].map(b=>`<button type="button" data-sp="${b}" class="${sp&&+sp.preis===b?'on':''}" aria-pressed="${!!(sp&&+sp.preis===b)}">${b}\u00a0€</button>`).join('')}</div>
@@ -1350,10 +1352,65 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
     const soT=K.querySelector('#soT'), soP=K.querySelector('#soP'); if(soT&&soP){ soT.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); soP.focus(); } }; soP.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); const a=K.querySelector('#soAdd'); if(a)a.click(); } }; }
     const sa=K.querySelector('#soAdd'); if(sa)sa.onclick=()=>{ const t=K.querySelector('#soT').value.trim(), p=betrag(K.querySelector('#soP').value);
       if(t.length<3||!(p>0))return toast('Bitte Text und Preis eintragen.'); S.korb.push({id:++uid,key:'sonstiges',mannschaft:null,menge:1,preis:p,text:t}); nachKorb(); kopfZahl(true); };
+    avBinden(K);
     summeNeu();
     if(fSel){ const n=K.querySelector(fSel); if(n)n.focus({preventScroll:true}); }
     if(!S.ergebnis)abschluss();
   }
+  // ---------- Angebot und Vertrag (0.99.187) ----------
+  // Sven Schill, 03.12.2026: An mehreren Stellen stand „Angebot erstellen“ oder „Angebot vorbereiten“, und jede führte in ein anderes Fenster.
+  // Der Ärmel am Trainingsanzug der C1 aus dem vorbereiteten Angebot kam im Vertrag nicht an. Gewünscht: erst eines der vier Pakete, darunter
+  // beliebig viele Bausteine, am Ende alles vollständig für den Vertrag. Darum steht für das Partner-Team über „Eure Auswahl“ dieser Kasten.
+  // Er schreibt in dieselbe Auswahl wie die Stationen darüber (dazu, S.korb): Was hier gewählt wird, steht im Vertrag und in der Summe,
+  // und der Server rechnet beim Abschluss wie immer selbst nach. Es gibt bewusst keinen zweiten Weg zum Vertrag.
+  function avTeams(l){ return M.filter(m=>l.bereich!=='jugend'||!m.art||m.art==='jugend'); }
+  // Was im vorbereiteten Angebot steht und noch nicht in der Auswahl ist: Paket und Ärmel. Einzelne Kleidungsstücke der Ersten und Zweiten
+  // sind kein eigener Baustein (nur der Komplettsatz), die werden nicht geraten.
+  function avEntwurf(){ const w=((D.deck||{}).passung||{}).angebotsentwurf; if(!w||fertig())return [];
+    const aus=[], rein=(key,m)=>{ const l=lk(key); if(l&&!imKorb(key,m))aus.push({key,mannschaft:m||null,titel:l.titel+(m?' · '+((M.find(x=>x.id===m)||{}).name||m):''),frei:frei(l,m)}); };
+    if(w.paket&&w.paket!=='nur_aermel'&&!hatPaket())rein(w.paket,null);
+    if(w.team&&Array.isArray(w.kleidung)&&w.kleidung.length){
+      if(w.team==='h1'||w.team==='h2'){ if(w.kleidung.length===3)rein(w.team==='h1'?'aermel_erste':'aermel_zweite',null); }
+      else if(M.some(m=>m.id===w.team)){ if(w.kleidung.includes('anzug'))rein(w.seite==='aermel_l'?'aermel_anzug_l':'aermel_anzug_r',w.team); if(w.kleidung.some(a=>a==='heim'||a==='auswaerts'))rein('aermel_jugend',w.team); } }
+    return aus; }
+  function avUebernehmen(){ const E=avEntwurf(), drin=[], zu0=[]; E.forEach(e=>{ if(e.frei===0){ zu0.push(e.titel); return; } dazu(e.key,e.mannschaft,true); if(imKorb(e.key,e.mannschaft))drin.push(e.titel); }); return {drin,zu:zu0}; }
+  function avHtml(){ if(!TV()||fertig())return ''; const st=STUFEN(), pk=(S.korb.map(e=>lk(e.key)).find(l=>l&&l.art==='paket')||{}).key||'';
+    const bs=L.filter(l=>l.art!=='paket'&&!['spende','sonstiges'].includes(l.art)&&l.preis!=null), gr=Object.keys(PLIB.BEREICHE).filter(b=>bs.some(l=>l.bereich===b)), ent=avEntwurf();
+    const pkKnopf=(key,titel,preis,aus)=>`<button type="button" class="av-p${pk===key?' on':''}" data-avpk="${esc(key)}" role="radio" aria-checked="${pk===key}" tabindex="${pk===key?0:-1}"${aus?' disabled':''}><b>${esc(titel)}</b><small>${aus?'vergeben':preis}</small></button>`;
+    return `<div class="av" id="avBox"><p class="av-k">Nur für das Partner-Team</p><h3 class="av-h">Angebot und Vertrag</h3>
+      <p class="av-t">Hier stellst du alles zusammen: erst das Paket, dann beliebig viele Bausteine. Was in der Auswahl steht, steht genauso im Vertrag und in der Summe.</p>
+      ${ent.length?`<div class="av-e"><span>Aus dem vorbereiteten Angebot fehlt noch: <b>${esc(ent.map(e=>e.titel+(e.frei===0?' (vergeben)':'')).join(', '))}</b></span><button type="button" id="avEnt">Übernehmen</button></div>`:''}
+      <div class="av-s"><b id="avPkK">1. Partnerpaket</b><div class="av-pk" role="radiogroup" aria-labelledby="avPkK">${pkKnopf('','Kein Paket','nur Bausteine',false)}${st.map(l=>pkKnopf(l.key,l.titel,eur(l.preis)+' je Saison',pk!==l.key&&frei(l,null)===0)).join('')}</div></div>
+      <div class="av-s"><b>2. Bausteine</b><div class="av-bs"><label>Baustein<select id="avBs"><option value="">Bitte wählen</option>${gr.map(b=>`<optgroup label="${esc(PLIB.BEREICHE[b]||b)}">${bs.filter(l=>l.bereich===b).map(l=>`<option value="${esc(l.key)}">${esc(l.titel)}, ${CA_KEYS.includes(l.key)?'ca. ':''}${esc(eur(l.preis))} ${esc(PLIB.EINHEIT[l.einheit]||'')}</option>`).join('')}</optgroup>`).join('')}</select></label>
+        <label id="avTmL" hidden>Mannschaft<select id="avTm"></select></label><button type="button" id="avAdd">Dazunehmen</button></div>
+        <p class="av-n" id="avN" role="status"></p></div></div>`; }
+  function avZahlHtml(c){ if(!TV()||fertig()||!S.korb.some(e=>e.key!=='spende'))return '';
+    return `<div class="unter" id="avZahl"><h3>Rechnung und Zahlung</h3>${c.netto_jahr>0?`<label class="av-rm">Rechnung jeweils im <select id="avRm">${PLIB.MONATE.map((n,i)=>`<option value="${i+1}"${i+1===rmonat()?' selected':''}>${n}</option>`).join('')}</select></label>
+      <p class="einmal">Der Monat steht so im Vertrag. Zahlbar ist jede Rechnung 14 Tage nach Rechnungsdatum. Einmalige Leistungen stehen in der ersten Rechnung${c.abrechnung_fassung===1&&c.trikot_netto>0?', Trikots und Ärmel rechnen wir getrennt nach bestätigter Stückzahl ab':''}.</p>`:`<p class="einmal">Die Rechnung kommt, sobald der Vertrag geschlossen ist, und ist 14 Tage nach Rechnungsdatum zahlbar.</p>`}
+      <p class="einmal av-g">Zahlt die Firma mit einer eigenen Leistung statt mit Geld? Der Vertrag bleibt derselbe: Verein und Firma schreiben je eine Rechnung, beide werden verrechnet. Leistung, Wert und genutzte Termine hältst du in der App in der Akte der Firma unter „Gegengeschäft“ fest.</p></div>`; }
+  function avBinden(K){ const B=K.querySelector('#avBox'), rm=K.querySelector('#avRm');
+    if(rm)rm.onchange=()=>{ S.rmonat=+rm.value; merken(); if(!S.ergebnis)abschluss(); };
+    if(!B)return; const sel=B.querySelector('#avBs'), tmL=B.querySelector('#avTmL'), tm=B.querySelector('#avTm'), note=B.querySelector('#avN'), sag=t=>{ note.textContent=t||''; };
+    B.querySelectorAll('[data-avpk]').forEach(b=>b.onclick=()=>{ const k=b.dataset.avpk, hat=(S.korb.map(e=>lk(e.key)).find(l=>l&&l.art==='paket')||{}).key||''; if(k===hat)return;
+      if(k)dazu(k,null,true); else S.korb=S.korb.filter(e=>(lk(e.key)||{}).art!=='paket'); tipp(); S.avFokus='[data-avpk="'+k+'"]'; nachKorb(true); kopfZahl(true); avFokus(); });
+    radioPfeile(B.querySelector('.av-pk'));
+    const teamNeu=()=>{ const l=lk(sel.value); sag(''); if(!l||!l.je_mannschaft){ tmL.hidden=true; return; } tmL.hidden=false;
+      tm.innerHTML='<option value="">Bitte wählen</option>'+avTeams(l).map(m=>{ const f=frei(l,m.id), drin=imKorb(l.key,m.id); return `<option value="${esc(m.id)}"${f===0||drin?' disabled':''}>${esc(m.name||m.id)}${drin?', schon in der Auswahl':f===0?', vergeben':''}</option>`; }).join(''); };
+    sel.onchange=teamNeu;
+    B.querySelector('#avAdd').onclick=()=>{ const l=lk(sel.value); if(!l)return sag('Bitte zuerst einen Baustein wählen.'); const m=l.je_mannschaft?tm.value:null;
+      if(l.je_mannschaft&&!m){ tm.focus(); return sag('Bitte noch die Mannschaft wählen.'); }
+      if(imKorb(l.key,m))return sag(l.titel+' steht schon in der Auswahl. Die Menge änderst du in der Zeile darunter.');
+      if(l.key==='bande_erste'&&!bandenzusatzErlaubt())return sag('Die Zusatzbande gibt es nur zu einem Paket mit Bande. Die erste Bande ist ab dem Club Partner dabei.');
+      if(frei(l,m)===0)return sag(l.titel+' ist für diese Laufzeit schon vergeben.');
+      dazu(l.key,m,true); if(!imKorb(l.key,m))return sag('Das hat nicht geklappt. Bitte lade die Seite neu.');
+      tipp(); S.avFokus='#avBs'; S.avNote=l.titel+(m?' · '+((M.find(x=>x.id===m)||{}).name||m):'')+' ist dazugekommen.'; nachKorb(true); kopfZahl(true); avFokus(); };
+    const en=B.querySelector('#avEnt'); if(en)en.onclick=()=>{ const r=avUebernehmen(); S.avFokus='#avBs'; S.avNote=(r.drin.length?'Übernommen: '+r.drin.join(', ')+'.':'')+(r.zu.length?' Schon vergeben: '+r.zu.join(', ')+'.':''); nachKorb(true); kopfZahl(true); avFokus(); };
+    if(S.avNote){ sag(S.avNote); S.avNote=''; } }
+  function avFokus(){ const s=S.avFokus; S.avFokus=''; const n=s&&document.querySelector('#avBox '+s); if(n)n.focus({preventScroll:true}); }
+  // Einstieg „Angebot und Vertrag“ aus der App (?av=1): gleich zur Auswahl. Ist sie noch leer, kommt das vorbereitete Angebot mit hinein.
+  function avStart(){ const f=$('#reiseRahmen'); if(f){ f.remove(); document.documentElement.style.overflow=''; }
+    if(!S.ergebnis&&!S.korb.length&&avEntwurf().length){ const r=avUebernehmen(); if(r.drin.length){ nachKorb(true); kopfZahl(); setTimeout(()=>toast('Aus dem vorbereiteten Angebot übernommen: '+r.drin.join(', ')+'.'),600); } }
+    setTimeout(()=>zu('baukasten',true),350); }
   function nachKorb(weltenAuch){
     if(!bandenzusatzErlaubt()&&S.korb.some(e=>e.key==='bande_erste')){S.korb=S.korb.filter(e=>e.key!=='bande_erste');toast('Die Zusatzbande entfällt mit dem Bandenpaket.');}
      const k=$('#baukasten'), y0=k?k.getBoundingClientRect().top:0; korb(); if(weltenAuch){ katalog(); } kopfZahl();
@@ -1525,7 +1582,7 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
     vertragKopf(); S.sig={p:false,v:false};
     const hak=(id,key)=>{ const b=W.querySelector(id); if(!b)return; b.onclick=()=>{ S[key]=!S[key]; const h=b.querySelector('.hak'); h.classList.toggle('on',S[key]); h.textContent=S[key]?'✓':''; b.setAttribute('aria-checked',String(S[key])); b.removeAttribute('aria-invalid'); if(key==='spZust'){ const o=W.querySelector('.sp-ohne:not(.nenn-ohne)'); if(o)o.hidden=!!S.spZust; } if(key==='nenn'){ const o=W.querySelector('.nenn-ohne'); if(o)o.hidden=!!S.nenn; } tipp(); }; };
     hak('#zust','zust'); hak('#spZust','spZust'); hak('#nennZ','nenn');
-    const rm=W.querySelector('#vtRm'); if(rm)rm.onchange=()=>{ S.rmonat=+rm.value; merken(); vertragNeu(); };
+    const rm=W.querySelector('#vtRm'); if(rm)rm.onchange=()=>{ S.rmonat=+rm.value; const a=$('#avRm'); if(a)a.value=String(S.rmonat); merken(); vertragNeu(); };
     const ka=W.querySelector('#klAlle'); if(ka)ka.onclick=()=>{ const ds=[...W.querySelectorAll('.vt-kl details')], auf=!ds.every(d=>d.open); ds.forEach(d=>d.open=auf); ka.textContent=auf?'Alle zuklappen':'Alle aufklappen'; };
     if(!sp){ pad(W.querySelector('#sigP'),'p'); if(VS()){ pad(W.querySelector('#sigV'),'v'); const u1=W.querySelector('#unterz'), u2=W.querySelector('#unterzF'); u1.oninput=e=>{ S.unterzeichner=e.target.value; }; u2.oninput=e=>{ S.funktionV=e.target.value; };
       u1.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); u2.focus(); } }; u2.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); u2.blur(); } }; }
