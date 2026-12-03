@@ -1373,13 +1373,22 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
       if(w.team==='h1'||w.team==='h2'){ if(w.kleidung.length===3)rein(w.team==='h1'?'aermel_erste':'aermel_zweite',null); }
       else if(M.some(m=>m.id===w.team)){ if(w.kleidung.includes('anzug'))rein(w.seite==='aermel_l'?'aermel_anzug_l':'aermel_anzug_r',w.team); if(w.kleidung.some(a=>a==='heim'||a==='auswaerts'))rein('aermel_jugend',w.team); } }
     return aus; }
+  // 0.99.188: Steht im vorbereiteten Angebot ein einzelnes Kleidungsstück der Ersten oder Zweiten (zum Beispiel nur der Trainingsanzug),
+  // gibt es dafür keinen Baustein im Katalog. Statt es still wegzulassen, sagt der Kasten das und bietet es als eigene Leistung an.
+  // Den Preis trägt das Team ein, geraten wird nichts.
+  function avEntwurfOffen(){ const w=((D.deck||{}).passung||{}).angebotsentwurf; if(!w||fertig()||!(w.team==='h1'||w.team==='h2')||!Array.isArray(w.kleidung)||!w.kleidung.length||w.kleidung.length===3)return null;
+    const N={heim:'Heimtrikot',auswaerts:'Auswärtstrikot',anzug:'Trainingsanzug'}, teile=w.kleidung.map(a=>N[a]).filter(Boolean); if(!teile.length)return null;
+    const text=('Ärmel '+(w.seite==='aermel_l'?'links':'rechts')+' '+(w.team==='h1'?'1. Mannschaft':'2. Mannschaft')+', '+teile.join(' und ')).slice(0,80), satz=w.team==='h1'?'aermel_erste':'aermel_zweite';
+    if(imKorb(satz,null)||S.korb.some(e=>e.key==='sonstiges'&&e.text===text))return null; return {text,satz:(lk(satz)||{}).titel||''}; }
   function avUebernehmen(){ const E=avEntwurf(), drin=[], zu0=[]; E.forEach(e=>{ if(e.frei===0){ zu0.push(e.titel); return; } dazu(e.key,e.mannschaft,true); if(imKorb(e.key,e.mannschaft))drin.push(e.titel); }); return {drin,zu:zu0}; }
   function avHtml(){ if(!TV()||fertig())return ''; const st=STUFEN(), pk=(S.korb.map(e=>lk(e.key)).find(l=>l&&l.art==='paket')||{}).key||'';
     const bs=L.filter(l=>l.art!=='paket'&&!['spende','sonstiges'].includes(l.art)&&l.preis!=null), gr=Object.keys(PLIB.BEREICHE).filter(b=>bs.some(l=>l.bereich===b)), ent=avEntwurf();
+    const off=avEntwurfOffen();
     const pkKnopf=(key,titel,preis,aus)=>`<button type="button" class="av-p${pk===key?' on':''}" data-avpk="${esc(key)}" role="radio" aria-checked="${pk===key}" tabindex="${pk===key?0:-1}"${aus?' disabled':''}><b>${esc(titel)}</b><small>${aus?'vergeben':preis}</small></button>`;
     return `<div class="av" id="avBox"><p class="av-k">Nur für das Partner-Team</p><h3 class="av-h">Angebot und Vertrag</h3>
       <p class="av-t">Hier stellst du alles zusammen: erst das Paket, dann beliebig viele Bausteine. Was in der Auswahl steht, steht genauso im Vertrag und in der Summe.</p>
       ${ent.length?`<div class="av-e"><span>Aus dem vorbereiteten Angebot fehlt noch: <b>${esc(ent.map(e=>e.titel+(e.frei===0?' (vergeben)':'')).join(', '))}</b></span><button type="button" id="avEnt">Übernehmen</button></div>`:''}
+      ${off?`<div class="av-e"><span>Im vorbereiteten Angebot steht außerdem: <b>${esc(off.text)}</b>. Einzelne Kleidungsstücke der Ersten und Zweiten sind kein eigener Baustein${off.satz?`, im Katalog steht nur der Komplettsatz „${esc(off.satz)}“`:''}.</span><button type="button" id="avEig">Als eigene Leistung eintragen</button></div>`:''}
       <div class="av-s"><b id="avPkK">1. Partnerpaket</b><div class="av-pk" role="radiogroup" aria-labelledby="avPkK">${pkKnopf('','Kein Paket','nur Bausteine',false)}${st.map(l=>pkKnopf(l.key,l.titel,eur(l.preis)+' je Saison',pk!==l.key&&frei(l,null)===0)).join('')}</div></div>
       <div class="av-s"><b>2. Bausteine</b><div class="av-bs"><label>Baustein<select id="avBs"><option value="">Bitte wählen</option>${gr.map(b=>`<optgroup label="${esc(PLIB.BEREICHE[b]||b)}">${bs.filter(l=>l.bereich===b).map(l=>`<option value="${esc(l.key)}">${esc(l.titel)}, ${CA_KEYS.includes(l.key)?'ca. ':''}${esc(eur(l.preis))} ${esc(PLIB.EINHEIT[l.einheit]||'')}</option>`).join('')}</optgroup>`).join('')}</select></label>
         <label id="avTmL" hidden>Mannschaft<select id="avTm"></select></label><button type="button" id="avAdd">Dazunehmen</button></div>
@@ -1405,6 +1414,7 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
       dazu(l.key,m,true); if(!imKorb(l.key,m))return sag('Das hat nicht geklappt. Bitte lade die Seite neu.');
       tipp(); S.avFokus='#avBs'; S.avNote=l.titel+(m?' · '+((M.find(x=>x.id===m)||{}).name||m):'')+' ist dazugekommen.'; nachKorb(true); kopfZahl(true); avFokus(); };
     const en=B.querySelector('#avEnt'); if(en)en.onclick=()=>{ const r=avUebernehmen(); S.avFokus='#avBs'; S.avNote=(r.drin.length?'Übernommen: '+r.drin.join(', ')+'.':'')+(r.zu.length?' Schon vergeben: '+r.zu.join(', ')+'.':''); nachKorb(true); kopfZahl(true); avFokus(); };
+    const eg=B.querySelector('#avEig'); if(eg)eg.onclick=()=>{ const o=avEntwurfOffen(), t=K.querySelector('#soT'), pr=K.querySelector('#soP'); if(!o||!t||!pr)return; t.value=o.text; pr.focus(); pr.scrollIntoView({block:'center',behavior:sanft()}); sag('Trag unten noch den vereinbarten Preis ein und tippe auf „Dazu“.'); };
     if(S.avNote){ sag(S.avNote); S.avNote=''; } }
   function avFokus(){ const s=S.avFokus; S.avFokus=''; const n=s&&document.querySelector('#avBox '+s); if(n)n.focus({preventScroll:true}); }
   // Einstieg „Angebot und Vertrag“ aus der App (?av=1): gleich zur Auswahl. Ist sie noch leer, kommt das vorbereitete Angebot mit hinein.
