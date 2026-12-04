@@ -1761,7 +1761,7 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
   // Team (sgBox*): Link zu einem offenen Angebot erstellen und teilen, dazu der Stand (geöffnet, unterschrieben).
   // Firma (sign*): nur der Vertrag, unten steht immer der nächste Schritt, unterschrieben wird in einem großen Feld mit OK.
   // Der Vertrag entsteht weiter über partner_praesi_abschluss; der Server ruft ihn aus partner_sign_abschluss auf.
-  const SG={link:null,stand:null,t:0,tel:null,gelesen:false,busy:false};
+  const SG={link:null,stand:null,t:0,tel:null,mail:null,menue:false,gelesen:false,busy:false};
   const sgNr=()=>S.angebot?S.angebot.nr:(S.ergebnis&&S.ergebnis.art==='angebot'?S.ergebnis.nr:null);
   const sgUrl=t=>new URL('unterschrift.html',location.href.split('#')[0].split('?')[0]).href+'#t='+t;
   const sgTel=v=>{ const t=String(v||'').replace(/[^\d+]/g,'').replace(/^\+/,'').replace(/^00/,'').replace(/^0/,'49'); return /^[1-9]\d{9,14}$/.test(t)?t:''; };
@@ -1769,30 +1769,36 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
   const sgText=()=>`Hallo${String(S.F.ansprech||'').trim()?' '+String(S.F.ansprech).trim().split(/\s+/)[0]:''}, hier ist der Link zum Partnervertrag für ${String(S.F.firma||D.deck.firma||'eure Firma').trim()} mit dem SV/BSC Mörlenbach. Du kannst ihn in Ruhe am Handy lesen und direkt unterschreiben:\n${sgUrl(SG.link.token)}\n\nDer Link gilt bis zum ${datum(SG.link.gueltig_bis)} und nur für eine Unterschrift.`;
   function sgBoxNeu(){ const B=$('#sgBox'); if(!B)return; const nr=sgNr(); clearTimeout(SG.t);
     if(!T||SIGN||demo()||!nr){ B.innerHTML=''; return; }
-    if(SG.link&&SG.link.nr!==nr){ SG.link=null; SG.stand=null; }
-    const L1=SG.link, telW=SG.tel!=null?SG.tel:(S.F.telefon||'');
-    B.innerHTML=`<div class="sg-box"><h3>Zur Unterschrift schicken</h3>
-      <p>Die Firma bekommt einen Link zu Angebot ${esc(nr)}, liest den Vertrag am eigenen Handy und unterschreibt dort. Der Link gilt nur für eine Unterschrift.</p>
-      ${L1?`<label class="sg-f">Handynummer der Firma<input id="sgTel" type="tel" inputmode="tel" autocomplete="off" value="${esc(telW)}" placeholder="0171 1234567"></label>
-      <div class="sg-k"><a class="knopf-o" id="sgWa" target="_blank" rel="noopener">Per WhatsApp schicken</a><button type="button" class="knopf-w" id="sgKo">Link kopieren</button><button type="button" class="knopf-w" id="sgQr">QR-Code zeigen</button></div>
-      <div class="sg-qr" id="sgQrB" hidden>${PLIB.qrSvg(sgUrl(L1.token),200)}<small>Mit der Handykamera scannen.</small></div>
-      <p class="sg-st" id="sgSt" role="status"></p><button type="button" class="textknopf klein" id="sgWeg">Link zurückziehen</button>`
-      :`<button type="button" class="knopf-o" id="sgNeu">Link zur Unterschrift erstellen</button><p class="sg-st" id="sgSt" role="status"></p>`}<div class="msg" id="sgMsg" role="alert"></div></div>`;
+    if(SG.link&&SG.link.nr!==nr){ SG.link=null; SG.stand=null; SG.menue=false; }
+    const L1=SG.link, auf=!!(L1&&SG.menue), telW=SG.tel!=null?SG.tel:(S.F.telefon||''), mailW=SG.mail!=null?SG.mail:(S.F.email||'');
+    // 0.99.192 (Albert, 04.12.2026): zwei Wege. Vor Ort gleich auf diesem Gerät unterschreiben, oder den Link schicken (WhatsApp, SMS, E-Mail)
+    B.innerHTML=`<div class="sg-box"><h3>Unterschrift</h3>
+      <p>Angebot ${esc(nr)} ist bereit. Die Firma unterschreibt gleich hier auf diesem Gerät, oder du schickst ihr einen Link, der nur für eine Unterschrift gilt.</p>
+      <div class="sg-k sg-zwei"><button type="button" class="knopf-o" id="sgHier">Jetzt unterschreiben</button><button type="button" class="knopf-w" id="sgSchick" aria-expanded="${auf}">Link schicken</button></div>
+      ${auf?`<div class="sg-m" id="sgM"><label class="sg-f">Handynummer der Firma<input id="sgTel" type="tel" inputmode="tel" autocomplete="off" value="${esc(telW)}" placeholder="0171 1234567"></label>
+        <label class="sg-f">E-Mail der Firma<input id="sgMail" type="email" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(mailW)}" placeholder="name@firma.de"></label>
+        <div class="sg-k"><a class="knopf-w" id="sgWa" target="_blank" rel="noopener">WhatsApp</a><a class="knopf-w" id="sgSms">SMS</a><a class="knopf-w" id="sgMl">E-Mail</a><button type="button" class="knopf-w" id="sgKo">Link kopieren</button><button type="button" class="knopf-w" id="sgQr">QR-Code zeigen</button></div>
+        <div class="sg-qr" id="sgQrB" hidden>${PLIB.qrSvg(sgUrl(L1.token),200)}<small>Mit der Handykamera scannen.</small></div></div>`:''}
+      <p class="sg-st" id="sgSt" role="status"></p>${L1?'<button type="button" class="textknopf klein" id="sgWeg">Link zurückziehen</button>':''}<div class="msg" id="sgMsg" role="alert"></div></div>`;
     const msg=t=>{ const m=$('#sgMsg'); if(m){ m.textContent=t||''; m.classList.toggle('err',!!t); } };
-    const neu=$('#sgNeu');
-    if(neu){ neu.onclick=async()=>{ if(SG.busy)return; SG.busy=true; neu.setAttribute('aria-busy','true'); msg('');
-        try{ const r=await rpc('partner_sign_anlegen',{p_code:code,p_nr:nr}); SG.link={token:r.token,gueltig_bis:r.gueltig_bis,nr}; SG.stand={status:'offen'}; SG.busy=false; sgBoxNeu(); }
-        catch(e){ msg(e.message); SG.busy=false; neu.removeAttribute('aria-busy'); } };
-      // Gibt es schon einen Link zu dieser Firma? Dann sagen, dass ein neuer ihn ersetzt
+    const holen=async()=>{ if(SG.link)return SG.link; const r=await rpc('partner_sign_anlegen',{p_code:code,p_nr:nr}); SG.link={token:r.token,gueltig_bis:r.gueltig_bis,nr}; SG.stand={status:'offen'}; return SG.link; };
+    const mit=(b,fn)=>async()=>{ if(SG.busy)return; SG.busy=true; b.setAttribute('aria-busy','true'); msg(''); try{ await fn(); }catch(e){ msg(e.message); } finally{ SG.busy=false; if(b.isConnected)b.removeAttribute('aria-busy'); } };
+    // Vor Ort: dieselbe Seite, die die Firma über den Link sieht, auf diesem Gerät. „Zurück“ führt wieder hierher
+    const hier=$('#sgHier'); hier.onclick=mit(hier,async()=>{ const l=await holen(); location.href=sgUrl(l.token)+'&z=1'; });
+    const sch=$('#sgSchick'); sch.onclick=mit(sch,async()=>{ if(SG.link){ SG.menue=!SG.menue; } else { await holen(); SG.menue=true; } SG.busy=false; sgBoxNeu(); });
+    if(!L1){ // Gibt es schon einen Link zu dieser Firma? Dann sagen, dass ein neuer ihn ersetzt
       rpc('partner_sign_stand',{p_code:code},10000).then(s=>{ const el=$('#sgSt'); if(!el||SG.link||!s||s.nr!==nr)return;
         el.dataset.s=s.status; el.textContent=s.status==='unterschrieben'?`✓ Über den Link unterschrieben am ${datum(s.erledigt_am)} um ${sgUhr(s.erledigt_am)} Uhr.`
           :s.status==='offen'||s.status==='geoeffnet'?`Es gibt schon einen Link vom ${datum(s.erstellt_am)}${s.status==='geoeffnet'?', geöffnet um '+sgUhr(s.geoeffnet_am)+' Uhr':', noch nicht geöffnet'}. Ein neuer Link ersetzt ihn.`:''; }).catch(()=>{});
       return; }
-    const ti=$('#sgTel'), wa=$('#sgWa'), waNeu=()=>{ SG.tel=ti.value; wa.href='https://wa.me/'+sgTel(ti.value)+'?text='+encodeURIComponent(sgText()); };
-    ti.oninput=waNeu; waNeu();
-    $('#sgKo').onclick=()=>{ const u=sgUrl(L1.token), nein=()=>toast('Kopieren ging nicht. Bitte den QR-Code nehmen.'); try{ navigator.clipboard.writeText(u).then(()=>toast('Link kopiert.'),nein); }catch(e){ nein(); } };
-    $('#sgQr').onclick=()=>{ const q=$('#sgQrB'); q.hidden=!q.hidden; $('#sgQr').textContent=q.hidden?'QR-Code zeigen':'QR-Code ausblenden'; };
-    $('#sgWeg').onclick=async()=>{ try{ await rpc('partner_sign_widerrufen',{p_code:code}); SG.link=null; SG.stand=null; sgBoxNeu(); toast('Der Link gilt nicht mehr.'); }catch(e){ msg(e.message); } };
+    $('#sgWeg').onclick=async()=>{ try{ await rpc('partner_sign_widerrufen',{p_code:code}); SG.link=null; SG.stand=null; SG.menue=false; sgBoxNeu(); toast('Der Link gilt nicht mehr.'); }catch(e){ msg(e.message); } };
+    if(auf){ const ti=$('#sgTel'), mi=$('#sgMail'), wa=$('#sgWa'), sm=$('#sgSms'), ml=$('#sgMl'), enc=encodeURIComponent;
+      const neu=()=>{ SG.tel=ti.value; SG.mail=mi.value; const n=sgTel(ti.value), tx=sgText(), m=String(mi.value||'').trim();
+        wa.href='https://wa.me/'+n+'?text='+enc(tx); sm.href='sms:'+(n?'+'+n:'')+'?&body='+enc(tx);
+        ml.href='mailto:'+(/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(m)?enc(m).replace(/%40/g,'@'):'')+'?subject='+enc('Partnervertrag '+String(S.F.firma||D.deck.firma||'').trim()+' und SV/BSC Mörlenbach')+'&body='+enc(tx); };
+      ti.oninput=neu; mi.oninput=neu; neu();
+      $('#sgKo').onclick=()=>{ const u=sgUrl(L1.token), nein=()=>toast('Kopieren ging nicht. Bitte den QR-Code nehmen.'); try{ navigator.clipboard.writeText(u).then(()=>toast('Link kopiert.'),nein); }catch(e){ nein(); } };
+      $('#sgQr').onclick=()=>{ const q=$('#sgQrB'); q.hidden=!q.hidden; $('#sgQr').textContent=q.hidden?'QR-Code zeigen':'QR-Code ausblenden'; }; }
     sgStandZeigen(); sgStandHolen(); }
   function sgStandZeigen(){ const el=$('#sgSt'), s=SG.stand||{}; if(!el||!SG.link)return;
     el.dataset.s=s.status||'';
@@ -1808,7 +1814,9 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
 
   function signStart(){ const f=$('#reiseRahmen'); if(f){ f.remove(); document.documentElement.style.overflow=''; }
     document.documentElement.classList.add('sign');
-    const ab=$('#abschluss'); if(ab&&!$('#sgKopf'))ab.insertAdjacentHTML('beforebegin',`<div class="sg-kopf" id="sgKopf"><img src="${WAPPEN}" width="320" height="182" alt=""><div><b>Vertrag unterschreiben</b><span>${esc((D.deck||{}).firma||'')} und SV/BSC Mörlenbach</span></div></div>`);
+    const ab=$('#abschluss'); if(ab&&!$('#sgKopf'))ab.insertAdjacentHTML('beforebegin',`<div class="sg-kopf" id="sgKopf"><img src="${WAPPEN}" width="320" height="182" alt=""><div><b>Vertrag unterschreiben</b><span>${esc((D.deck||{}).firma||'')} und SV/BSC Mörlenbach</span></div>${hp.get('z')==='1'?'<button type="button" class="sg-x" id="sgHeim">Zurück</button>':''}</div>`);
+    // Vor Ort auf dem Gerät des Teams geöffnet (0.99.192): „Zurück“ führt wieder in den Termin-Modus
+    const heim=$('#sgHeim'); if(heim)heim.onclick=()=>{ location.href='partner.html?reise=0&av=1&intern=1#d='+code; };
     if(!S.ergebnis){
       if(!S.angebot){ const A=$('#abIn'); if(A)A.innerHTML=`<h2 class="g">Angebot nicht mehr offen</h2><p class="lead">Zu diesem Link gibt es kein offenes Angebot mehr. Meldet euch kurz bei uns, dann schicken wir einen neuen Link.</p>${kontaktHtml('Wir helfen gern weiter.')}`; return; }
       S.weg='vertrag'; S.trotz=true; abschluss(); }
