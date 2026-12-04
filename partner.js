@@ -1774,7 +1774,7 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
     B.innerHTML=`<div class="sg-box"><h3>Zur Unterschrift schicken</h3>
       <p>Die Firma bekommt einen Link zu Angebot ${esc(nr)}, liest den Vertrag am eigenen Handy und unterschreibt dort. Der Link gilt nur für eine Unterschrift.</p>
       ${L1?`<label class="sg-f">Handynummer der Firma<input id="sgTel" type="tel" inputmode="tel" autocomplete="off" value="${esc(telW)}" placeholder="0171 1234567"></label>
-      <div class="sg-k"><a class="knopf-o" id="sgWa" target="_blank" rel="noopener">Per WhatsApp schicken</a><button type="button" class="knopf-w" id="sgAl">Über Alberts WhatsApp</button><button type="button" class="knopf-w" id="sgKo">Link kopieren</button><button type="button" class="knopf-w" id="sgQr">QR-Code zeigen</button></div>
+      <div class="sg-k"><a class="knopf-o" id="sgWa" target="_blank" rel="noopener">Per WhatsApp schicken</a><button type="button" class="knopf-w" id="sgKo">Link kopieren</button><button type="button" class="knopf-w" id="sgQr">QR-Code zeigen</button></div>
       <div class="sg-qr" id="sgQrB" hidden>${PLIB.qrSvg(sgUrl(L1.token),200)}<small>Mit der Handykamera scannen.</small></div>
       <p class="sg-st" id="sgSt" role="status"></p><button type="button" class="textknopf klein" id="sgWeg">Link zurückziehen</button>`
       :`<button type="button" class="knopf-o" id="sgNeu">Link zur Unterschrift erstellen</button><p class="sg-st" id="sgSt" role="status"></p>`}<div class="msg" id="sgMsg" role="alert"></div></div>`;
@@ -1790,19 +1790,16 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
       return; }
     const ti=$('#sgTel'), wa=$('#sgWa'), waNeu=()=>{ SG.tel=ti.value; wa.href='https://wa.me/'+sgTel(ti.value)+'?text='+encodeURIComponent(sgText()); };
     ti.oninput=waNeu; waNeu();
-    $('#sgAl').onclick=async()=>{ if(!sgTel(ti.value)){ msg('Bitte die Handynummer mit Vorwahl eintragen, zum Beispiel 0171 1234567.'); ti.focus(); return; }
-      try{ await rpc('partner_sign_versand',{p_token:L1.token,p_tel:ti.value}); msg(''); SG.stand=Object.assign({},SG.stand,{versand:'wartet'}); sgStandZeigen(); toast('Vorgemerkt. Albert bekommt den Entwurf in WhatsApp und gibt ihn frei.'); }catch(e){ msg(e.message); } };
     $('#sgKo').onclick=()=>{ const u=sgUrl(L1.token), nein=()=>toast('Kopieren ging nicht. Bitte den QR-Code nehmen.'); try{ navigator.clipboard.writeText(u).then(()=>toast('Link kopiert.'),nein); }catch(e){ nein(); } };
     $('#sgQr').onclick=()=>{ const q=$('#sgQrB'); q.hidden=!q.hidden; $('#sgQr').textContent=q.hidden?'QR-Code zeigen':'QR-Code ausblenden'; };
     $('#sgWeg').onclick=async()=>{ try{ await rpc('partner_sign_widerrufen',{p_code:code}); SG.link=null; SG.stand=null; sgBoxNeu(); toast('Der Link gilt nicht mehr.'); }catch(e){ msg(e.message); } };
     sgStandZeigen(); sgStandHolen(); }
   function sgStandZeigen(){ const el=$('#sgSt'), s=SG.stand||{}; if(!el||!SG.link)return;
-    const v=s.versand==='wartet'?' Der Versand über Alberts WhatsApp ist vorgemerkt.':s.versand==='entwurf'?' Der Entwurf liegt bei Albert zur Freigabe.':s.versand==='gesendet'?' Über Alberts WhatsApp verschickt.':'';
     el.dataset.s=s.status||'';
     el.textContent=s.status==='unterschrieben'?`✓ Unterschrieben um ${sgUhr(s.erledigt_am)} Uhr${s.vertrag_nr?' ('+s.vertrag_nr+')':''}. Jetzt fehlt nur noch die Unterschrift für den Verein, gegengezeichnet wird in der App bei der Firma.`
-      :s.status==='geoeffnet'?`Die Firma hat den Link um ${sgUhr(s.geoeffnet_am)} Uhr geöffnet.${v}`
+      :s.status==='geoeffnet'?`Die Firma hat den Link um ${sgUhr(s.geoeffnet_am)} Uhr geöffnet.`
       :s.status==='abgelaufen'||s.status==='widerrufen'?'Dieser Link gilt nicht mehr.'
-      :`Der Link gilt bis zum ${datum(SG.link.gueltig_bis)}. Noch nicht geöffnet.${v}`; }
+      :`Der Link gilt bis zum ${datum(SG.link.gueltig_bis)}. Noch nicht geöffnet.`; }
   // Solange der Kasten offen ist, alle paar Sekunden nachsehen, ob geöffnet oder unterschrieben wurde
   function sgStandHolen(){ clearTimeout(SG.t); if(!SG.link||!$('#sgBox .sg-box'))return;
     SG.t=setTimeout(async()=>{ if(!SG.link||!$('#sgBox .sg-box'))return; if(document.hidden)return sgStandHolen();
