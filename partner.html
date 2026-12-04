@@ -783,6 +783,39 @@ footer a{color:#fff;display:inline-block;padding:11px 0;margin:-11px 0;}
 
 .av #avFoto{width:100%;height:100%;object-fit:contain}.av #avLaden{position:absolute;left:16px;right:16px;bottom:16px;padding:10px;background:#f6f6f2;color:#1d2760;font-size:14px}.av .av-buehne{position:relative}.av .av-wahl button{min-height:44px}
 .av .av-buehne{height:auto;min-height:0;aspect-ratio:3/2}
+/* 0.99.190: Unterschrift per Link. Kasten für das Team (.sg-box), Seite für die Firma (html.sign), großes Unterschriftsfeld (.sg-voll) */
+.sg-box{margin-top:28px;padding:18px;border:1.5px solid var(--linie2);border-radius:var(--r);background:#fff;}
+.sg-box h3{margin:0 0 6px;font-family:var(--c);font-size:23px;line-height:1.1;color:var(--navy);}
+.sg-box p{margin:0 0 12px;font-size:15px;line-height:1.5;color:var(--ink2);}
+.sg-f{display:block;font-size:14px;font-weight:600;color:var(--navy);margin-bottom:12px;}
+.sg-f input{display:block;width:100%;margin-top:6px;min-height:48px;padding:0 12px;font-size:16px;border:1.5px solid var(--linie2);border-radius:var(--r);background:#fff;color:var(--ink);}
+.sg-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;}
+.sg-k>*{margin:0!important;}
+.sg-k a{display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;}
+.sg-qr{margin-top:14px;display:flex;flex-direction:column;align-items:center;gap:6px;}
+.sg-qr svg{max-width:100%;height:auto;background:#fff;}
+.sg-box .sg-st{margin:14px 0 4px;font-weight:600;color:var(--navy);}
+.sg-box .sg-st:empty{display:none;}
+.sg-box .sg-st[data-s="unterschrieben"]{color:#17703a;}
+.sg-kopf{display:none;}
+html.sign #app>*:not(#abschluss):not(footer):not(.sg-kopf),html.sign .leiste,html.sign .wahl2,html.sign #abSeite [data-zu],html.sign #nochmal,html.sign .pd-share-icon{display:none!important;}
+html.sign #vertrag,html.sign #abForm{scroll-margin-top:92px;}
+html.sign .sg-kopf{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:12px;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px;background:var(--navy);color:#fff;}
+html.sign .sg-kopf img{width:56px;height:auto;flex:none;}
+html.sign .sg-kopf b{display:block;font-family:var(--c);font-size:24px;line-height:1.1;}
+html.sign .sg-kopf span{font-size:14px;opacity:.85;}
+html.sign.sg-da #abschluss{padding-bottom:120px;}
+html.sign.sg-da .toast{bottom:calc(86px + env(safe-area-inset-bottom,0px));}
+.sg-leiste{position:fixed;left:0;right:0;bottom:0;z-index:70;display:flex;align-items:center;gap:12px;background:var(--navy);color:#fff;padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));box-shadow:0 -6px 24px rgba(0,0,0,.18);}
+.sg-leiste span{flex:none;font-size:13px;font-weight:600;opacity:.85;font-variant-numeric:tabular-nums;}
+.sg-leiste .knopf-o{flex:1;margin:0;min-height:50px;}
+html.sg-zu{overflow:hidden;}
+.sigs>div.sg-voll{position:fixed;inset:0;z-index:95;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:calc(70px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px));overflow:auto;}
+.sg-voll .sig-w{margin:0 auto;max-width:100%;}
+.sg-vk{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;background:var(--navy);color:#fff;}
+.sg-vk b{font-family:var(--c);font-size:22px;}
+.sg-vk button{margin:0;min-height:44px;min-width:96px;width:auto;}
+.sg-vk .sg-x{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.5);border-radius:var(--r);padding:0 14px;font:600 15px/1 inherit;cursor:pointer;}
 .da-dialog{box-sizing:border-box;width:min(870px,100%);max-width:100%;max-height:92dvh;margin:auto;padding:0;border:1px solid #374359;border-radius:12px;background:#091629;color:#f7f5ee;overflow-y:auto;overscroll-behavior:contain;font:16px/1.5 system-ui,sans-serif;box-shadow:0 18px 65px #0007}
 .da-dialog::backdrop{background:rgba(5,12,25,.78)}
 .da-dialog *, .da-dialog *::before{box-sizing:border-box}
@@ -967,9 +1000,9 @@ footer a{color:#fff;display:inline-block;padding:11px 0;margin:-11px 0;}
   mo.observe(app,{childList:true});
 })();
 </script>
-<script>window.PD_CFG={"url": "https://lvaukuzgcwgqipxwzabo.supabase.co", "anon": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx2YXVrdXpnY3dncWlweHd6YWJvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAxNTYwMTcsImV4cCI6MjEwNTczMjAxN30.jYZF8q8-SyCaWykM0wwcK58EzfTbO2VASKz1NIv1xbo", "build": "beta-0.99.189", "kontakt": {"personen": [{"name": "Sven Schill", "funktion": "Partnerschaften", "bild": "partner/ansprech-sven.jpg"}, {"name": "Tobias J\u00e4ger", "funktion": "Partnerschaften", "bild": "partner/ansprech-tobias.jpg"}, {"name": "Albert Klee", "funktion": "Abteilungsleitung Fu\u00dfball", "bild": "partner/ansprech-albert.jpg"}], "telefon": "06209 5290", "mail": "fussball@sv-moerlenbach.de"}, "wirkung": [{"titel": "Trainingsb\u00e4lle f\u00fcr die Jugend", "eins": "Trainingsball f\u00fcr die Jugend", "preis": 28}, {"titel": "Trikots\u00e4tze f\u00fcr eine Jugendmannschaft", "eins": "Trikotsatz f\u00fcr eine Jugendmannschaft", "preis": 450}, {"titel": "Jahresbeitr\u00e4ge eines Kindes", "eins": "Jahresbeitrag eines Kindes", "preis": 72}]};</script>
-<script src="partner-lib.js?v=beta-0.99.189"></script>
-<script src="partner-teilen.js?v=beta-0.99.189"></script><script src="partner.js?v=beta-0.99.189"></script>
+<script>window.PD_CFG={"url": "https://lvaukuzgcwgqipxwzabo.supabase.co", "anon": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx2YXVrdXpnY3dncWlweHd6YWJvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAxNTYwMTcsImV4cCI6MjEwNTczMjAxN30.jYZF8q8-SyCaWykM0wwcK58EzfTbO2VASKz1NIv1xbo", "build": "beta-0.99.190", "kontakt": {"personen": [{"name": "Sven Schill", "funktion": "Partnerschaften", "bild": "partner/ansprech-sven.jpg"}, {"name": "Tobias J\u00e4ger", "funktion": "Partnerschaften", "bild": "partner/ansprech-tobias.jpg"}, {"name": "Albert Klee", "funktion": "Abteilungsleitung Fu\u00dfball", "bild": "partner/ansprech-albert.jpg"}], "telefon": "06209 5290", "mail": "fussball@sv-moerlenbach.de"}, "wirkung": [{"titel": "Trainingsb\u00e4lle f\u00fcr die Jugend", "eins": "Trainingsball f\u00fcr die Jugend", "preis": 28}, {"titel": "Trikots\u00e4tze f\u00fcr eine Jugendmannschaft", "eins": "Trikotsatz f\u00fcr eine Jugendmannschaft", "preis": 450}, {"titel": "Jahresbeitr\u00e4ge eines Kindes", "eins": "Jahresbeitrag eines Kindes", "preis": 72}]};</script>
+<script src="partner-lib.js?v=beta-0.99.190"></script>
+<script src="partner-teilen.js?v=beta-0.99.190"></script><script src="partner.js?v=beta-0.99.190"></script>
 <script>(function(){ try{
   var q=new URLSearchParams(location.search), hp=new URLSearchParams(location.hash.slice(1));
   var code=(hp.get('d')||'').toLowerCase(), key='reise-'+code, st=null;

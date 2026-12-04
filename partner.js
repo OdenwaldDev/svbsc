@@ -18,6 +18,7 @@
   const KURZ=true;
   const CA_KEYS=['aermel_erste','aermel_zweite','aermel_jugend','trikot_jugend','aermel_anzug_l','aermel_anzug_r'], ca=l=>l&&CA_KEYS.indexOf(l.key)>=0?'ca. ':'';   // 0.99.52: Richtwert, die Spanne steht im Text der Leistung
   const hp=new URLSearchParams(location.hash.slice(1)), code=(hp.get('d')||'').toLowerCase();
+  const SIGN=/^[a-f0-9]{64}$/.test(hp.get('u')||'')?hp.get('u'):'';   // 0.99.190: Unterschrift per Link (kommt von unterschrift.html)
   const $=s=>document.querySelector(s);
   const WAPPEN='partner/wappen.png';
   const tipp=(m)=>{ try{ navigator.vibrate&&navigator.vibrate(m||8); }catch(e){} };   // kurzes Antippen spüren (Android; iPhone ignoriert es)
@@ -33,7 +34,7 @@
     try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k!=='svbc-auth'&&!/^sb-.+-auth-token$/.test(k))continue;
       const j=JSON.parse(localStorage.getItem(k)||'null'), s=j&&(j.currentSession||j); if(s&&s.access_token&&(!s.expires_at||s.expires_at*1000>Date.now()+20000))return s.access_token; } }catch(e){}
     return null; }
-  let ohneToken=false;
+  let ohneToken=!!SIGN;   // per Link unterschreibt die Firma, nie das Team
   async function rpc(fn,body,ms,nochmal){ const t=ohneToken?null:token(), ac=('AbortController' in window)?new AbortController():null, to=ac?setTimeout(()=>ac.abort(),ms||20000):0; let r;
     try{ r=await fetch(C.url+'/rest/v1/rpc/'+fn,{method:'POST',keepalive:fn==='partner_teilen_fortsetzen'||fn==='partner_teilen_ereignis'||fn==='partner_reise_merken',headers:{'Content-Type':'application/json',apikey:C.anon,Authorization:'Bearer '+(t||C.anon)},body:JSON.stringify(body||{}),signal:ac?ac.signal:undefined}); }
     catch(e){ const x=new Error('Die Verbindung ist gerade weg. Deine Angaben bleiben stehen. Versuch es gleich noch einmal.'); x.netz=true; throw x; }
@@ -125,7 +126,7 @@
   }
 
   // ---------- Stand merken (Neuladen, Wechsel in die Banking-App, Link später nochmal öffnen) ----------
-  const SKEY='pd-'+code;
+  const SKEY='pd-'+code+(SIGN?'-u'+SIGN.slice(0,8):'');   // jeder Unterschrifts-Link beginnt mit frischem Stand
   const ablage=()=>{ try{ return T?sessionStorage:localStorage; }catch(e){ return null; } };
   // Oberster sichtbarer Abschnitt und Versatz, damit man nach dem Neuladen an derselben Stelle weiterliest
   function stelle(){ if(!S.posBereit)return S.pos||null; const k=$('.top'), oben=(k?k.offsetHeight:60)+2; let best=null;
@@ -244,6 +245,7 @@
     else if(einstieg.get('angebot')==='1')angebotAnzeigen();
     else if(einstieg.get('entwurf')==='1'&&TV()&&D.vertrag_darf===true)direktEntwurfBearbeiten();
     else if(einstieg.get('av')==='1'&&TV())avStart();
+    if(SIGN)signStart();
     if(S.nennOffen&&S.ergebnis&&!demo())nennungSenden();
     partnerWand(); zieleStation();
     // Nach dem Neuladen (Tab vom Browser verworfen) an derselben Stelle weiter, dann erst der Hinweis
@@ -1519,7 +1521,7 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
         <p class="ds">Deine Angaben nutzen wir für Angebot, Vertrag, Rechnung und die Betreuung der Partnerschaft. Mehr dazu unter „Impressum und Datenschutz“ ganz unten.</p></form>`:'';
     A.innerHTML=`<h2 class="g">${sp?'Spende zusagen':'Abschluss'}</h2>
       <p class="lead">${sp?'Trag kurz deine Daten ein. Danach bekommst du sofort die Zusage mit den Bankdaten zum Überweisen.':(S.F.email&&S.F.ansprech?(S.weg?'Deine Angaben haben wir schon eingetragen, bitte prüf sie kurz.':'Wie möchtest du weitermachen? Deine Angaben haben wir schon eingetragen, du siehst sie nach deiner Wahl.'):'Wie möchtest du weitermachen? Für ein Angebot brauchen wir nur deinen Namen und deine Mail. Zum Unterschreiben kommt die Anschrift dazu.')}</p>
-      ${wahl}${form}<div id="abWeiter"></div><div class="msg" id="abMsg" role="alert"></div>${sprechenHtml()}`;
+      ${wahl}${form}<div id="abWeiter"></div><div class="msg" id="abMsg" role="alert"></div><div id="sgBox"></div>${sprechenHtml()}`;
     const fm=A.querySelector('#abForm');
     if(fm){ const upd=e=>{ if(e.target.name){ S.F[e.target.name]=e.target.value; if(e.target.name==='ort'&&e.type==='change'&&/^\d{5}\s/.test(S.F.ort||'')){ plzTrennen(); if(fm.elements.plz){ fm.elements.plz.value=S.F.plz; fm.elements.ort.value=S.F.ort; } } if(S.weg==='vertrag'||sp)vertragKopf();
         if(e.type==='input'&&S.zust&&['firma','strasse','plz','ort'].includes(e.target.name)){ S.zust=false; const z=$('#zust'); if(z){ const h=z.querySelector('.hak'); h.classList.remove('on'); h.textContent=''; z.setAttribute('aria-checked','false'); }
@@ -1528,7 +1530,7 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
       fm.addEventListener('input',upd); fm.addEventListener('change',upd); formTasten(fm); }
     A.querySelectorAll('[data-weg]').forEach(b=>b.onclick=()=>{ const war=S.weg; S.weg=b.dataset.weg; abschluss(); tipp(); if(!war){ const fm0=$('#abForm'), f=fm0&&([...fm0.querySelectorAll('input[name=firma],input[name=ansprech],input[name=email],input[name=strasse],input[name=plz],input[name=ort]')].find(i=>!i.value.trim())||$('#vertrag')||fm0.querySelector('input')); if(f)setTimeout(()=>{ if(f.id==='vertrag'){ const k=$('.top'); let y=0, el=f; while(el){ y+=el.offsetTop; el=el.offsetParent; }   // ohne die Einblend-Bewegung des Blatts
           window.scrollTo({top:y-((k&&k.offsetHeight)||60)-12,behavior:sanft()}); } else (f.closest('label')||f).scrollIntoView({block:'center',behavior:sanft()}); },60); } });
-    S.vmodus=null; vertragNeu();
+    S.vmodus=null; vertragNeu(); sgBoxNeu();
   }
   let mT=0; const merkenSpaeter=()=>{ clearTimeout(mT); mT=setTimeout(merken,500); };
   function vormerkenForm(){ const A=$('#abIn'), mn=id=>(M.find(m=>m.id===id)||{}).name||id;
@@ -1717,7 +1719,7 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
         const body={art,abrechnung_fassung:c.abrechnung_fassung,positionen:pos,saisons:S.saisons,beginn:beginn(),auto_verlaengerung:S.auto,idem:idemX,klauseln:art==='vertrag'?klauseln(c):[],angebot_nr:art==='vertrag'&&S.angebot?S.angebot.nr:undefined,konditionen_id:S.angebot?.konditionen_id||S.konditionen?.id||undefined,
           partner:Object.assign({},partner,art==='vertrag'?{befugt:true,unterschrift_art:pads.p&&pads.p.name?'getippt':'gezeichnet'}:{}),zustimmung:art!=='angebot'&&S.zust,interessen:[...S.herz],ziele:[...S.ziele],fragebogen:{budget:S.budget||null,quelle:'praesentation'},warteliste:S.wl};
         if(art==='vertrag'){ body.unterschrift_partner=padPng('p'); if(VS()){ body.unterschrift_verein=padPng('v'); body.unterzeichner=String(S.unterzeichner).trim(); body.unterzeichner_funktion=String(S.funktionV).trim(); } }
-        r=demo()?await probeErgebnis(art,c):await rpc('partner_praesi_abschluss',{p_code:code,p:body},30000);
+        r=demo()?await probeErgebnis(art,c):SIGN&&art==='vertrag'?await rpc('partner_sign_abschluss',{p_token:SIGN,p:body},30000):await rpc('partner_praesi_abschluss',{p_code:code,p:body},30000);
         if(r&&r.wiederholt&&offen&&offen.hash!==hash)r.geaendert=true; S.idemOffen=null;
         if(art==='vertrag'&&S.korb.some(e=>e.key==='spende')&&S.spZust){
           try{ const sb=spendeBody(); r.spende=demo()?await probeErgebnis('spende',PLIB.rechnen(sb.positionen,L,1)):await rpc('partner_praesi_abschluss',{p_code:code,p:sb},30000); }
@@ -1754,6 +1756,93 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
     const zu=art==='vertrag'&&VS();   // über den Link: erst die Gegenzeichnung schließt den Vertrag, dann kommt die Rechnung
     return probe({abrechnung_fassung:c.abrechnung_fassung,trikot_netto:c.trikot_netto,netto_jahr:c.netto_jahr,netto_gesamt:c.netto_gesamt,saisons:c.saisons,beginn:beginn(),ende:ende(c),nr:(art==='angebot'?'AN':art==='spende'?'SP':'PV')+'-PROBE',positionen:c.positionen,ust_satz:ust(),status:art==='angebot'?'angebot':zu?'aktiv':'unterschrieben',klauseln:art==='vertrag'?klauseln(c):undefined,unterschrieben_am:new Date().toISOString(),gegengezeichnet_am:zu?new Date().toISOString():null,
       rechnung:art==='angebot'||(art==='vertrag'&&(!zu||!(R.netto>0)))?null:{nr:art==='spende'?'SP-PROBE':'RE-PROBE',art:art==='spende'?'spende':'rechnung',brutto:art==='spende'?c.spende:R.brutto,netto:R.netto,zweck:(art==='spende'?'Spende '+((S.korb.find(e=>e.key==='spende')||{}).zweck||'')+' SP-PROBE ':'RE-PROBE PV-PROBE ')+String(S.F.firma||'').trim(),faellig:S.start==='naechste'&&art!=='spende'?beginn():iso(new Date(Date.now()+14*864e5))},bank:art==='angebot'?null:PROBE_BANK}); }
+  // ---------- Unterschrift per Link (0.99.190) ----------
+  // Albert, 04.12.2026: Die Firma bekommt einen Link, der nur einmal gilt, und unterschreibt am eigenen Handy.
+  // Team (sgBox*): Link zu einem offenen Angebot erstellen und teilen, dazu der Stand (geöffnet, unterschrieben).
+  // Firma (sign*): nur der Vertrag, unten steht immer der nächste Schritt, unterschrieben wird in einem großen Feld mit OK.
+  // Der Vertrag entsteht weiter über partner_praesi_abschluss; der Server ruft ihn aus partner_sign_abschluss auf.
+  const SG={link:null,stand:null,t:0,tel:null,gelesen:false,busy:false};
+  const sgNr=()=>S.angebot?S.angebot.nr:(S.ergebnis&&S.ergebnis.art==='angebot'?S.ergebnis.nr:null);
+  const sgUrl=t=>new URL('unterschrift.html',location.href.split('#')[0].split('?')[0]).href+'#t='+t;
+  const sgTel=v=>{ const t=String(v||'').replace(/[^\d+]/g,'').replace(/^\+/,'').replace(/^00/,'').replace(/^0/,'49'); return /^[1-9]\d{9,14}$/.test(t)?t:''; };
+  const sgUhr=d=>d?new Date(d).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}):'';
+  const sgText=()=>`Hallo${String(S.F.ansprech||'').trim()?' '+String(S.F.ansprech).trim().split(/\s+/)[0]:''}, hier ist der Link zum Partnervertrag für ${String(S.F.firma||D.deck.firma||'eure Firma').trim()} mit dem SV/BSC Mörlenbach. Du kannst ihn in Ruhe am Handy lesen und direkt unterschreiben:\n${sgUrl(SG.link.token)}\n\nDer Link gilt bis zum ${datum(SG.link.gueltig_bis)} und nur für eine Unterschrift.`;
+  function sgBoxNeu(){ const B=$('#sgBox'); if(!B)return; const nr=sgNr(); clearTimeout(SG.t);
+    if(!T||SIGN||demo()||!nr){ B.innerHTML=''; return; }
+    if(SG.link&&SG.link.nr!==nr){ SG.link=null; SG.stand=null; }
+    const L1=SG.link, telW=SG.tel!=null?SG.tel:(S.F.telefon||'');
+    B.innerHTML=`<div class="sg-box"><h3>Zur Unterschrift schicken</h3>
+      <p>Die Firma bekommt einen Link zu Angebot ${esc(nr)}, liest den Vertrag am eigenen Handy und unterschreibt dort. Der Link gilt nur für eine Unterschrift.</p>
+      ${L1?`<label class="sg-f">Handynummer der Firma<input id="sgTel" type="tel" inputmode="tel" autocomplete="off" value="${esc(telW)}" placeholder="0171 1234567"></label>
+      <div class="sg-k"><a class="knopf-o" id="sgWa" target="_blank" rel="noopener">Per WhatsApp schicken</a><button type="button" class="knopf-w" id="sgAl">Über Alberts WhatsApp</button><button type="button" class="knopf-w" id="sgKo">Link kopieren</button><button type="button" class="knopf-w" id="sgQr">QR-Code zeigen</button></div>
+      <div class="sg-qr" id="sgQrB" hidden>${PLIB.qrSvg(sgUrl(L1.token),200)}<small>Mit der Handykamera scannen.</small></div>
+      <p class="sg-st" id="sgSt" role="status"></p><button type="button" class="textknopf klein" id="sgWeg">Link zurückziehen</button>`
+      :`<button type="button" class="knopf-o" id="sgNeu">Link zur Unterschrift erstellen</button><p class="sg-st" id="sgSt" role="status"></p>`}<div class="msg" id="sgMsg" role="alert"></div></div>`;
+    const msg=t=>{ const m=$('#sgMsg'); if(m){ m.textContent=t||''; m.classList.toggle('err',!!t); } };
+    const neu=$('#sgNeu');
+    if(neu){ neu.onclick=async()=>{ if(SG.busy)return; SG.busy=true; neu.setAttribute('aria-busy','true'); msg('');
+        try{ const r=await rpc('partner_sign_anlegen',{p_code:code,p_nr:nr}); SG.link={token:r.token,gueltig_bis:r.gueltig_bis,nr}; SG.stand={status:'offen'}; SG.busy=false; sgBoxNeu(); }
+        catch(e){ msg(e.message); SG.busy=false; neu.removeAttribute('aria-busy'); } };
+      // Gibt es schon einen Link zu dieser Firma? Dann sagen, dass ein neuer ihn ersetzt
+      rpc('partner_sign_stand',{p_code:code},10000).then(s=>{ const el=$('#sgSt'); if(!el||SG.link||!s||s.nr!==nr)return;
+        el.dataset.s=s.status; el.textContent=s.status==='unterschrieben'?`✓ Über den Link unterschrieben am ${datum(s.erledigt_am)} um ${sgUhr(s.erledigt_am)} Uhr.`
+          :s.status==='offen'||s.status==='geoeffnet'?`Es gibt schon einen Link vom ${datum(s.erstellt_am)}${s.status==='geoeffnet'?', geöffnet um '+sgUhr(s.geoeffnet_am)+' Uhr':', noch nicht geöffnet'}. Ein neuer Link ersetzt ihn.`:''; }).catch(()=>{});
+      return; }
+    const ti=$('#sgTel'), wa=$('#sgWa'), waNeu=()=>{ SG.tel=ti.value; wa.href='https://wa.me/'+sgTel(ti.value)+'?text='+encodeURIComponent(sgText()); };
+    ti.oninput=waNeu; waNeu();
+    $('#sgAl').onclick=async()=>{ if(!sgTel(ti.value)){ msg('Bitte die Handynummer mit Vorwahl eintragen, zum Beispiel 0171 1234567.'); ti.focus(); return; }
+      try{ await rpc('partner_sign_versand',{p_token:L1.token,p_tel:ti.value}); msg(''); SG.stand=Object.assign({},SG.stand,{versand:'wartet'}); sgStandZeigen(); toast('Vorgemerkt. Albert bekommt den Entwurf in WhatsApp und gibt ihn frei.'); }catch(e){ msg(e.message); } };
+    $('#sgKo').onclick=()=>{ const u=sgUrl(L1.token), nein=()=>toast('Kopieren ging nicht. Bitte den QR-Code nehmen.'); try{ navigator.clipboard.writeText(u).then(()=>toast('Link kopiert.'),nein); }catch(e){ nein(); } };
+    $('#sgQr').onclick=()=>{ const q=$('#sgQrB'); q.hidden=!q.hidden; $('#sgQr').textContent=q.hidden?'QR-Code zeigen':'QR-Code ausblenden'; };
+    $('#sgWeg').onclick=async()=>{ try{ await rpc('partner_sign_widerrufen',{p_code:code}); SG.link=null; SG.stand=null; sgBoxNeu(); toast('Der Link gilt nicht mehr.'); }catch(e){ msg(e.message); } };
+    sgStandZeigen(); sgStandHolen(); }
+  function sgStandZeigen(){ const el=$('#sgSt'), s=SG.stand||{}; if(!el||!SG.link)return;
+    const v=s.versand==='wartet'?' Der Versand über Alberts WhatsApp ist vorgemerkt.':s.versand==='entwurf'?' Der Entwurf liegt bei Albert zur Freigabe.':s.versand==='gesendet'?' Über Alberts WhatsApp verschickt.':'';
+    el.dataset.s=s.status||'';
+    el.textContent=s.status==='unterschrieben'?`✓ Unterschrieben um ${sgUhr(s.erledigt_am)} Uhr${s.vertrag_nr?' ('+s.vertrag_nr+')':''}. Jetzt fehlt nur noch die Unterschrift für den Verein, gegengezeichnet wird in der App bei der Firma.`
+      :s.status==='geoeffnet'?`Die Firma hat den Link um ${sgUhr(s.geoeffnet_am)} Uhr geöffnet.${v}`
+      :s.status==='abgelaufen'||s.status==='widerrufen'?'Dieser Link gilt nicht mehr.'
+      :`Der Link gilt bis zum ${datum(SG.link.gueltig_bis)}. Noch nicht geöffnet.${v}`; }
+  // Solange der Kasten offen ist, alle paar Sekunden nachsehen, ob geöffnet oder unterschrieben wurde
+  function sgStandHolen(){ clearTimeout(SG.t); if(!SG.link||!$('#sgBox .sg-box'))return;
+    SG.t=setTimeout(async()=>{ if(!SG.link||!$('#sgBox .sg-box'))return; if(document.hidden)return sgStandHolen();
+      try{ const s=await rpc('partner_sign_stand',{p_code:code},10000); if(s&&SG.link&&s.nr===SG.link.nr){ SG.stand=s; sgStandZeigen(); if(['unterschrieben','abgelaufen','widerrufen'].includes(s.status))return; } }catch(e){}
+      sgStandHolen(); },5000); }
+
+  function signStart(){ const f=$('#reiseRahmen'); if(f){ f.remove(); document.documentElement.style.overflow=''; }
+    document.documentElement.classList.add('sign');
+    const ab=$('#abschluss'); if(ab&&!$('#sgKopf'))ab.insertAdjacentHTML('beforebegin',`<div class="sg-kopf" id="sgKopf"><img src="${WAPPEN}" width="320" height="182" alt=""><div><b>Vertrag unterschreiben</b><span>${esc((D.deck||{}).firma||'')} und SV/BSC Mörlenbach</span></div></div>`);
+    if(!S.ergebnis){
+      if(!S.angebot){ const A=$('#abIn'); if(A)A.innerHTML=`<h2 class="g">Angebot nicht mehr offen</h2><p class="lead">Zu diesem Link gibt es kein offenes Angebot mehr. Meldet euch kurz bei uns, dann schicken wir einen neuen Link.</p>${kontaktHtml('Wir helfen gern weiter.')}`; return; }
+      S.weg='vertrag'; S.trotz=true; abschluss(); }
+    if(!$('#sgLeiste')){ document.body.insertAdjacentHTML('beforeend','<div class="sg-leiste" id="sgLeiste" hidden><span id="sgS"></span><button type="button" class="knopf-o" id="sgWeiter"></button></div>'); $('#sgWeiter').onclick=signWeiter;
+      let t=0; const neu=()=>{ clearTimeout(t); t=setTimeout(signLeiste,120); }; ['input','change','click','pointerup','keyup'].forEach(n=>document.addEventListener(n,neu,true)); }
+    signLeiste(); setTimeout(()=>window.scrollTo({top:0,behavior:'instant'}),700); }
+  // Was als Nächstes fehlt, in derselben Reihenfolge, in der senden() prüft
+  function signSchritt(){ if(S.ergebnis||!$('#abForm'))return null; const v=n=>String(S.F[n]||'').trim();
+    const plzOk=/^\d{5}$/.test(v('plz'))||/^\d{5}\s+\S/.test(v('ort'));
+    const feld=v('firma').length<2?'firma':!v('ansprech')?'ansprech':!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(v('email'))?'email':v('strasse').length<3?'strasse':!plzOk?'plz':v('ort').length<2?'ort':'';
+    if(feld)return {n:1,t:'Angaben ergänzen',feld}; if(!S.zust)return {n:2,t:'Vertrag lesen und bestätigen'}; if(!S.sig.p)return {n:3,t:'Jetzt unterschreiben'}; return {n:4,t:'Unterschrift abschicken'}; }
+  function signLeiste(){ const B=$('#sgLeiste'); if(!B)return; const s=signSchritt(); B.hidden=!s||!!$('.sg-voll'); document.documentElement.classList.toggle('sg-da',!B.hidden); if(!s)return;
+    $('#sgS').textContent=`Schritt ${s.n} von 4`; const k=$('#sgWeiter'); if(k.textContent!==s.t)k.textContent=s.t; B.dataset.n=String(s.n); }
+  function signWeiter(){ const s=signSchritt(); if(!s)return; tipp();
+    if(s.n===1){ const el=$(`#abForm [name=${s.feld}]`); if(el){ el.scrollIntoView({block:'center',behavior:sanft()}); setTimeout(()=>{ try{ el.focus({preventScroll:true}); }catch(e){} },300); } return; }
+    if(s.n===2){ const z=$('#zust'), v=$('#vertrag'), ziel=SG.gelesen||!v?z:v; SG.gelesen=true; if(ziel){ ziel.scrollIntoView({block:ziel===v?'start':'center',behavior:sanft()}); if(ziel===z)try{ z.focus({preventScroll:true}); }catch(e){} } return; }
+    if(s.n===3)return signVoll();
+    const g=$('#abGo'); if(g)g.click(); }
+  // Großes Unterschriftsfeld: dasselbe Feld wie im Vertrag, nur bildschirmfüllend. OK übernimmt, das Seitenverhältnis bleibt gleich
+  function signVoll(){ const cv=$('#sigP'), box=cv&&cv.closest('.sigs>div'), P=pads.p; if(!box||!P||box.classList.contains('sg-voll'))return;
+    const r=cv.getBoundingClientRect(), verh=r.height/Math.max(1,r.width), vt=$('#vertrag'); if(vt)vt.classList.remove('rein');
+    if(!P.striche.length&&!P.name)P.w0=0;
+    box.classList.add('sg-voll'); document.documentElement.classList.add('sg-zu');
+    const b=Math.max(240,Math.min(innerWidth-32,(innerHeight-210)/verh,900)); cv.style.width=Math.round(b)+'px'; cv.style.height=Math.round(b*verh)+'px'; cv.parentNode.style.width=Math.round(b)+'px';
+    box.insertAdjacentHTML('afterbegin','<div class="sg-vk"><button type="button" class="sg-x" id="sgZu">Zurück</button><b>Unterschrift</b><button type="button" class="knopf-o" id="sgOk">OK</button></div>');
+    $('#sgZu').onclick=signVollZu; $('#sgOk').onclick=()=>{ if(!S.sig.p){ toast('Bitte erst im Feld unterschreiben.'); return; } tipp(); signVollZu(); };
+    signLeiste(); }
+  function signVollZu(){ const box=$('.sg-voll'); if(!box)return; const cv=$('#sigP'), k=box.querySelector('.sg-vk'); if(k)k.remove();
+    box.classList.remove('sg-voll'); document.documentElement.classList.remove('sg-zu'); if(cv){ cv.style.width=''; cv.style.height=''; cv.parentNode.style.width=''; }
+    signLeiste(); setTimeout(()=>{ const g=$('#abGo'); if(g)g.scrollIntoView({block:'center',behavior:'instant'}); },80); }
+
   // ---------- Danke, Rechnung, Girocode ----------
   function kopierZeile(t,wert,anzeige,probe,cls){ return `<div class="kz${cls?' '+cls:''}"><span>${t}</span><b>${esc(anzeige||wert)}</b><button type="button" ${probe?'data-probe="1"':`data-kopie="${esc(wert)}"`}>Kopieren</button></div>`; }
   // Ein ruhiger Bankblock: Empfänger und IBAN einmal, darunter je Zahlung Betrag, Zweck und Girocode
@@ -1782,13 +1871,13 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
     // Komma vor „und“ nur bei genau zwei Hauptsätzen, bei drei Gliedern nicht (kein Serienkomma)
     const t3=s.slice(0,3), x=t3.length>2?t3.slice(0,-1).join(', ')+' und '+t3[t3.length-1]:t3.length===2?t3[0]+', und '+t3[1]:(t3[0]||''); return x?x.charAt(0).toUpperCase()+x.slice(1)+'.':''; }
   function danke(los){
-    seite(); const A=$('#abIn'), R=S.ergebnis, F=S.F, V=D.verein||{}; if(!A||!R)return; const mail=esc(R.email||F.email), probeHinweis=demo()?'<p class="probe-n">Probeansicht: Es wurde nichts gespeichert und nichts verschickt.</p>':'';
+    seite(); if(SIGN)setTimeout(signLeiste,60); const A=$('#abIn'), R=S.ergebnis, F=S.F, V=D.verein||{}; if(!A||!R)return; const mail=esc(R.email||F.email), probeHinweis=demo()?'<p class="probe-n">Probeansicht: Es wurde nichts gespeichert und nichts verschickt.</p>':'';
     const neu=T?`<button type="button" class="knopf-w" id="neuTermin" style="margin-top:12px">Nächster Abschluss im Termin</button>`:'';
     if(R.art==='angebot'||R.art==='warteliste'){
       const wl=R.art==='warteliste';
       A.innerHTML=`<div class="danke${los?' los':''}"><h2 class="danke-h" tabindex="-1">${wl?'Vorgemerkt':'Das Angebot ist unterwegs'}</h2>
       <p>${wl?`Sobald ein Platz frei wird, melden wir uns unter ${mail}. Bis dahin musst du nichts tun.`:`Dein unverbindliches Angebot ${esc(R.nr)} kommt gleich als PDF an ${mail}. Die Preise halten wir bis zum ${datum(iso(new Date(Date.now()+14*864e5)))} für euch fest. Reserviert ist damit noch nichts, freie Plätze vergeben wir nach der Reihenfolge der Unterschriften. Solange die Preise gelten, kannst du mit dem Link aus der Mail auch hier unterschreiben. Der Vertrag kommt zustande, wenn du unterschreibst und wir für den Verein gegenzeichnen. In ein paar Tagen melden wir uns.`}</p>${probeHinweis}
-      <button type="button" class="textknopf" id="nochmal">${wl?'Doch lieber ein Paket zusammenstellen':'Paket ändern oder gleich unterschreiben'}</button></div>${neu}`;
+      <button type="button" class="textknopf" id="nochmal">${wl?'Doch lieber ein Paket zusammenstellen':'Paket ändern oder gleich unterschreiben'}</button></div><div id="sgBox"></div>${neu}`; sgBoxNeu();
       A.querySelector('#nochmal').onclick=async()=>{ S.ergebnis=null; S.idem=null; S.weg=wl?null:'vertrag'; S.vmodus=null; merken(); if(!demo())await freiHolen(); korbPruefen(); abschluss(); kopfZahl(); zu(wl?'pakete':'abschluss',true); };
       nachDanke(A); if(los){ const h=A.querySelector('.danke-h'); if(h)h.focus({preventScroll:true}); } return; }
     const spende=R.art==='spende', rg=R.rechnung, sp2=R.spende||null, mn=id=>nbsp((M.find(m=>m.id===id)||{}).name||id);
