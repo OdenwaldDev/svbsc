@@ -1695,6 +1695,7 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
       if(!/^\d{5}$/.test((F.plz||'').trim()))return fehl('Bitte trag die Postleitzahl ein (fünf Ziffern).',fe('plz'));
       if((F.ort||'').trim().length<2)return fehl('Bitte trag noch den Ort ein.',fe('ort'));
       if(!S.zust)return fehl(art==='spende'?'Bitte bestätige noch kurz deine Spende.':'Bitte bestätige noch kurz, dass du unterschreiben darfst und den Vertrag gelesen hast.','#zust'); }
+    if(art==='vertrag'&&SIGN&&S.sig.p&&!sfFertig())return fehl('Bitte noch an allen Stellen im Vertrag abzeichnen.','.sg-feld:not(.ok)');
     if(art==='vertrag'){ if(!S.sig.p)return fehl('Es fehlt noch deine Unterschrift im Feld darüber.','#sigP'); if(VS()&&!S.sig.v)return fehl('Bitte auch für den Verein unterschreiben.','#sigV'); if(VS()&&String(S.unterzeichner||'').trim().length<3)return fehl('Bitte den Namen eintragen, wer für den Verein unterschreibt.','#unterz'); if(VS()&&String(S.funktionV||'').trim().length<3)return fehl('Bitte die Funktion eintragen, in der du für den Verein unterschreibst.','#unterzF'); }
     if(art==='vertrag'||art==='spende')tippStark();   // Haptik genau auf dem Tipp, der zählt (nach dem Warten auf den Server gilt die Geste nicht mehr)
     S.busy=true; const btn=$('#abGo'), alt=btn.textContent; btn.classList.add('laeuft'); btn.setAttribute('aria-busy','true'); btn.textContent=art==='angebot'?'Wird verschickt …':art==='warteliste'?'Wird vorgemerkt …':art==='spende'?'Spende wird zugesagt …':'Vertrag wird angelegt …';
@@ -1718,6 +1719,7 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
         S.idemJetzt={art,idem:idemX,hash:offen?offen.hash:hash};
         const body={art,abrechnung_fassung:c.abrechnung_fassung,positionen:pos,saisons:S.saisons,beginn:beginn(),auto_verlaengerung:S.auto,idem:idemX,klauseln:art==='vertrag'?klauseln(c):[],angebot_nr:art==='vertrag'&&S.angebot?S.angebot.nr:undefined,konditionen_id:S.angebot?.konditionen_id||S.konditionen?.id||undefined,
           partner:Object.assign({},partner,art==='vertrag'?{befugt:true,unterschrift_art:pads.p&&pads.p.name?'getippt':'gezeichnet'}:{}),zustimmung:art!=='angebot'&&S.zust,interessen:[...S.herz],ziele:[...S.ziele],fragebogen:{budget:S.budget||null,quelle:'praesentation'},warteliste:S.wl};
+        if(art==='vertrag'&&SIGN)body.abzeichnen=sfListe();
         if(art==='vertrag'){ body.unterschrift_partner=padPng('p'); if(VS()){ body.unterschrift_verein=padPng('v'); body.unterzeichner=String(S.unterzeichner).trim(); body.unterzeichner_funktion=String(S.funktionV).trim(); } }
         r=demo()?await probeErgebnis(art,c):SIGN&&art==='vertrag'?await rpc('partner_sign_abschluss',{p_token:SIGN,p:body},30000):await rpc('partner_praesi_abschluss',{p_code:code,p:body},30000);
         if(r&&r.wiederholt&&offen&&offen.hash!==hash)r.geaendert=true; S.idemOffen=null;
@@ -1827,13 +1829,43 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
   function signSchritt(){ if(S.ergebnis||!$('#abForm'))return null; const v=n=>String(S.F[n]||'').trim();
     const plzOk=/^\d{5}$/.test(v('plz'))||/^\d{5}\s+\S/.test(v('ort'));
     const feld=v('firma').length<2?'firma':!v('ansprech')?'ansprech':!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(v('email'))?'email':v('strasse').length<3?'strasse':!plzOk?'plz':v('ort').length<2?'ort':'';
-    if(feld)return {n:1,t:'Angaben ergänzen',feld}; if(!S.zust)return {n:2,t:'Vertrag lesen und bestätigen'}; if(!S.sig.p)return {n:3,t:'Jetzt unterschreiben'}; return {n:4,t:'Unterschrift abschicken'}; }
+    if(feld)return {n:1,t:'Angaben ergänzen',feld};
+    // 0.99.200: drei Unterschriften im Dokument (Unterschrift, Leistungen und Preis, Bedingungen), dann bestätigen, dann OK
+    const fz=sfZahl(); if(fz<SF_ALLE)return {n:2,t:!S.sig.p?'Jetzt unterschreiben':'Abzeichnen: '+sfTitel(sfNaechstes()),fz};
+    if(!S.zust)return {n:3,t:'Bestätigen',fz}; return {n:4,t:'OK und beenden',fz}; }
+  // ---------- Unterschriftsfelder im Dokument (0.99.200) ----------
+  // Albert, 04.12.2026: „Er kann dann unterschreiben in dem Dokument … unten so X von Y Unterschriften geleistet … alle Unterschriften
+  // vollständig mit grünem Haken und dann einfach auf OK klicken.“ Einmal unterschreiben, dann an zwei Stellen mit einem Tipp abzeichnen.
+  // Jede Stelle bekommt die Uhrzeit; sie steht im Unterschriftsprotokoll (279, 283).
+  const SF=[{k:'leistungen',t:'Leistungen und Preis'},{k:'bedingungen',t:'Vertragsbedingungen'}], SF_ALLE=SF.length+1;
+  const sfTitel=k=>(SF.find(f=>f.k===k)||{}).t||'';
+  function sfStand(){ if(!SG.sf||SG.sfSig!==S.vsig){ SG.sf={}; SG.sfSig=S.vsig; } if(!S.sig.p){ SG.sf={}; SG.sigAm=null; } else if(!SG.sigAm)SG.sigAm=new Date().toISOString(); return SG.sf; }
+  const sfZahl=()=>{ const st=sfStand(); return (S.sig.p?1:0)+SF.filter(f=>st[f.k]).length; };
+  const sfNaechstes=()=>{ const st=sfStand(); return (SF.find(f=>!st[f.k])||{}).k||''; };
+  const sfFertig=()=>sfZahl()>=SF_ALLE;
+  const sfListe=()=>{ const st=sfStand(); return [{feld:'unterschrift',titel:'Unterschrift',am:SG.sigAm}].concat(SF.map(f=>({feld:f.k,titel:f.t,am:st[f.k]||null}))); };
+  const sfZeit=iso=>new Date(iso).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'})+' Uhr';
+  function sfHtml(f){ const am=sfStand()[f.k]; const st=(am||'')+'|'+(S.sig.p?1:0); return am?`<div class="sg-feld ok" data-sf="${f.k}" data-st="${st}"><span class="sg-fh" aria-hidden="true">✓</span><img alt="Unterschrift" src="${SG.sfBild||''}"><span><b>Abgezeichnet: ${esc(f.t)}</b><small>${esc(sfZeit(am))}</small></span></div>`
+    :`<button type="button" class="sg-feld" data-sf="${f.k}" data-st="${st}"><span class="sg-fh" aria-hidden="true">✍</span><span><b>Hier abzeichnen: ${esc(f.t)}</b><small>${S.sig.p?'Ein Tipp genügt, deine Unterschrift wird übernommen.':'Erst unterschreiben, dann übernehmen wir sie hier.'}</small></span></button>`; }
+  function sfEinsetzen(){ const V=$('#vertrag'); if(!SIGN||!V||S.ergebnis)return; sfStand();
+    const ziel={leistungen:V.querySelector('.vt-tab'),bedingungen:V.querySelector('.vt-kl')||V.querySelector('.vt-kurz')||V.querySelector('.vt-tab')};
+    SF.forEach(f=>{ const alt=V.querySelector(`[data-sf="${f.k}"]`), st=(sfStand()[f.k]||'')+'|'+(S.sig.p?1:0); if(alt){ if(alt.dataset.st!==st)alt.outerHTML=sfHtml(f); } else if(ziel[f.k])ziel[f.k].insertAdjacentHTML('afterend',sfHtml(f)); });
+    V.querySelectorAll('button.sg-feld').forEach(b=>b.onclick=()=>sfTipp(b.dataset.sf));
+    const g=$('#abGo'); if(g&&g.textContent!=='OK und beenden')g.textContent='OK und beenden';
+    if(!$('#sgFrage')){ const u=V.closest('.ab-in')||V.parentNode; V.insertAdjacentHTML('afterend',`<details class="sg-frage" id="sgFrage"><summary>Ich habe vorher eine Frage</summary><textarea id="sgFrT" maxlength="1000" rows="3" placeholder="Was möchtest du wissen oder ändern?"></textarea><button type="button" class="knopf-w" id="sgFrB">Frage schicken</button><p class="msg" id="sgFrM" role="status"></p></details>`);
+      $('#sgFrB').onclick=async()=>{ const t=String($('#sgFrT').value||'').trim(), m=$('#sgFrM'); if(t.length<5){ m.textContent='Bitte schreib kurz, worum es geht.'; return; }
+        $('#sgFrB').disabled=true; try{ await rpc('partner_sign_frage',{p_token:SIGN,p_text:t},15000); m.textContent='Danke, deine Frage ist bei uns. Wir melden uns. Der Link gilt weiter.'; $('#sgFrT').value=''; }catch(e){ m.textContent=e.message; } finally{ $('#sgFrB').disabled=false; } }; } }
+  function sfTipp(k){ if(!k)return; if(!S.sig.p){ SG.nach=k; signVoll(); return; }
+    try{ SG.sfBild=padPng('p'); }catch(e){} sfStand()[k]=new Date().toISOString(); tipp(); sfEinsetzen(); signLeiste();
+    const n=sfNaechstes(), el=n?$(`[data-sf="${n}"]`):$('#zust'); if(el)setTimeout(()=>el.scrollIntoView({block:'center',behavior:sanft()}),250); }
   function signLeiste(){ const B=$('#sgLeiste'); if(!B)return; const s=signSchritt(); B.hidden=!s||!!$('.sg-voll'); document.documentElement.classList.toggle('sg-da',!B.hidden); if(!s)return;
-    $('#sgS').textContent=`Schritt ${s.n} von 4`; const k=$('#sgWeiter'); if(k.textContent!==s.t)k.textContent=s.t; B.dataset.n=String(s.n); }
+    sfEinsetzen(); const sp=$('#sgS'), fz=s.fz==null?sfZahl():s.fz;
+    sp.textContent=s.n===1?'Angaben':s.n===2?`Unterschriften ${fz} von ${SF_ALLE}`:'✓ Alle Unterschriften vollständig'; sp.classList.toggle('sg-voll-ok',s.n>2);
+    const k=$('#sgWeiter'); if(k.textContent!==s.t)k.textContent=s.t; B.dataset.n=String(s.n); }
   function signWeiter(){ const s=signSchritt(); if(!s)return; tipp();
     if(s.n===1){ const el=$(`#abForm [name=${s.feld}]`); if(el){ el.scrollIntoView({block:'center',behavior:sanft()}); setTimeout(()=>{ try{ el.focus({preventScroll:true}); }catch(e){} },300); } return; }
-    if(s.n===2){ const z=$('#zust'), v=$('#vertrag'), ziel=SG.gelesen||!v?z:v; SG.gelesen=true; if(ziel){ ziel.scrollIntoView({block:ziel===v?'start':'center',behavior:sanft()}); if(ziel===z)try{ z.focus({preventScroll:true}); }catch(e){} } return; }
-    if(s.n===3)return signVoll();
+    if(s.n===2){ if(!S.sig.p){ SG.nach=null; return signVoll(); } const k=sfNaechstes(), el=$(`[data-sf="${k}"]`); if(el)el.scrollIntoView({block:'center',behavior:sanft()}); setTimeout(()=>sfTipp(k),350); return; }
+    if(s.n===3){ const z=$('#zust'); if(z){ z.scrollIntoView({block:'center',behavior:sanft()}); try{ z.focus({preventScroll:true}); }catch(e){} z.classList.add('sg-zeig'); setTimeout(()=>z.classList.remove('sg-zeig'),1600); } return; }
     const g=$('#abGo'); if(g)g.click(); }
   // Großes Unterschriftsfeld: dasselbe Feld wie im Vertrag, nur bildschirmfüllend. OK übernimmt, das Seitenverhältnis bleibt gleich
   function signVoll(){ const cv=$('#sigP'), box=cv&&cv.closest('.sigs>div'), P=pads.p; if(!box||!P||box.classList.contains('sg-voll'))return;
@@ -1842,7 +1874,7 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
     box.classList.add('sg-voll'); document.documentElement.classList.add('sg-zu');
     const b=Math.max(240,Math.min(innerWidth-32,(innerHeight-210)/verh,900)); cv.style.width=Math.round(b)+'px'; cv.style.height=Math.round(b*verh)+'px'; cv.parentNode.style.width=Math.round(b)+'px';
     box.insertAdjacentHTML('afterbegin','<div class="sg-vk"><button type="button" class="sg-x" id="sgZu">Zurück</button><b>Unterschrift</b><button type="button" class="knopf-o" id="sgOk">OK</button></div>');
-    $('#sgZu').onclick=signVollZu; $('#sgOk').onclick=()=>{ if(!S.sig.p){ toast('Bitte erst im Feld unterschreiben.'); return; } tipp(); signVollZu(); };
+    $('#sgZu').onclick=signVollZu; $('#sgOk').onclick=()=>{ if(!S.sig.p){ toast('Bitte erst im Feld unterschreiben.'); return; } tipp(); signVollZu(); const n=SG.nach; SG.nach=null; if(n)setTimeout(()=>sfTipp(n),120); };
     signLeiste(); }
   function signVollZu(){ const box=$('.sg-voll'); if(!box)return; const cv=$('#sigP'), k=box.querySelector('.sg-vk'); if(k)k.remove();
     box.classList.remove('sg-voll'); document.documentElement.classList.remove('sg-zu'); if(cv){ cv.style.width=''; cv.style.height=''; cv.parentNode.style.width=''; }

@@ -812,6 +812,21 @@ html.sign.sg-da .toast{bottom:calc(86px + env(safe-area-inset-bottom,0px));}
 .sg-leiste{position:fixed;left:0;right:0;bottom:0;z-index:70;display:flex;align-items:center;gap:12px;background:var(--navy);color:#fff;padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));box-shadow:0 -6px 24px rgba(0,0,0,.18);}
 .sg-leiste span{flex:none;font-size:13px;font-weight:600;opacity:.85;font-variant-numeric:tabular-nums;}
 .sg-leiste .knopf-o{flex:1;margin:0;min-height:50px;}
+/* 0.99.200: Unterschriftsfelder im Dokument, Zähler, Frage statt Unterschrift */
+.sg-leiste span.sg-voll-ok{color:#7ee2a1;opacity:1;}
+.sg-feld{display:flex;align-items:center;gap:12px;width:100%;margin:12px 0;padding:12px 14px;border:2px dashed #e8930c;border-radius:12px;background:rgba(232,147,12,.08);color:var(--navy);font:inherit;text-align:left;cursor:pointer;}
+.sg-feld span{display:grid;gap:2px;}
+.sg-feld small{font-size:13px;opacity:.75;}
+.sg-feld .sg-fh{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#e8930c;color:#fff;font-weight:800;}
+.sg-feld.ok{border-style:solid;border-color:#1f8a4c;background:rgba(31,138,76,.07);cursor:default;}
+.sg-feld.ok .sg-fh{background:#1f8a4c;}
+.sg-feld img{height:40px;width:auto;max-width:120px;object-fit:contain;}
+.sg-feld:active{transform:scale(.99);}
+.zust.sg-zeig{outline:3px solid #e8930c;outline-offset:3px;border-radius:10px;}
+.sg-frage{margin:14px 0;font-size:15px;}
+.sg-frage summary{cursor:pointer;color:var(--navy);font-weight:600;}
+.sg-frage textarea{width:100%;margin:8px 0;padding:10px;border-radius:10px;border:1px solid rgba(15,26,68,.25);font:inherit;font-size:16px;}
+@media (prefers-reduced-motion:reduce){.sg-feld:active{transform:none;}}
 html.sg-zu{overflow:hidden;}
 .sigs>div.sg-voll{position:fixed;inset:0;z-index:95;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:calc(70px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px));overflow:auto;}
 .sg-voll .sig-w{margin:0 auto;max-width:100%;}
@@ -1003,9 +1018,9 @@ html.sg-zu{overflow:hidden;}
   mo.observe(app,{childList:true});
 })();
 </script>
-<script>window.PD_CFG={"url": "https://lvaukuzgcwgqipxwzabo.supabase.co", "anon": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx2YXVrdXpnY3dncWlweHd6YWJvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAxNTYwMTcsImV4cCI6MjEwNTczMjAxN30.jYZF8q8-SyCaWykM0wwcK58EzfTbO2VASKz1NIv1xbo", "build": "beta-0.99.199", "kontakt": {"personen": [{"name": "Sven Schill", "funktion": "Partnerschaften", "bild": "partner/ansprech-sven.jpg"}, {"name": "Tobias J\u00e4ger", "funktion": "Partnerschaften", "bild": "partner/ansprech-tobias.jpg"}, {"name": "Albert Klee", "funktion": "Abteilungsleitung Fu\u00dfball", "bild": "partner/ansprech-albert.jpg"}], "telefon": "06209 5290", "mail": "fussball@sv-moerlenbach.de"}, "wirkung": [{"titel": "Trainingsb\u00e4lle f\u00fcr die Jugend", "eins": "Trainingsball f\u00fcr die Jugend", "preis": 28}, {"titel": "Trikots\u00e4tze f\u00fcr eine Jugendmannschaft", "eins": "Trikotsatz f\u00fcr eine Jugendmannschaft", "preis": 450}, {"titel": "Jahresbeitr\u00e4ge eines Kindes", "eins": "Jahresbeitrag eines Kindes", "preis": 72}]};</script>
-<script src="partner-lib.js?v=beta-0.99.199"></script>
-<script src="partner-teilen.js?v=beta-0.99.199"></script><script src="partner.js?v=beta-0.99.199"></script>
+<script>window.PD_CFG={"url": "https://lvaukuzgcwgqipxwzabo.supabase.co", "anon": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx2YXVrdXpnY3dncWlweHd6YWJvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAxNTYwMTcsImV4cCI6MjEwNTczMjAxN30.jYZF8q8-SyCaWykM0wwcK58EzfTbO2VASKz1NIv1xbo", "build": "beta-0.99.200", "kontakt": {"personen": [{"name": "Sven Schill", "funktion": "Partnerschaften", "bild": "partner/ansprech-sven.jpg"}, {"name": "Tobias J\u00e4ger", "funktion": "Partnerschaften", "bild": "partner/ansprech-tobias.jpg"}, {"name": "Albert Klee", "funktion": "Abteilungsleitung Fu\u00dfball", "bild": "partner/ansprech-albert.jpg"}], "telefon": "06209 5290", "mail": "fussball@sv-moerlenbach.de"}, "wirkung": [{"titel": "Trainingsb\u00e4lle f\u00fcr die Jugend", "eins": "Trainingsball f\u00fcr die Jugend", "preis": 28}, {"titel": "Trikots\u00e4tze f\u00fcr eine Jugendmannschaft", "eins": "Trikotsatz f\u00fcr eine Jugendmannschaft", "preis": 450}, {"titel": "Jahresbeitr\u00e4ge eines Kindes", "eins": "Jahresbeitrag eines Kindes", "preis": 72}]};</script>
+<script src="partner-lib.js?v=beta-0.99.200"></script>
+<script src="partner-teilen.js?v=beta-0.99.200"></script><script src="partner.js?v=beta-0.99.200"></script>
 <script>(function(){ try{
   var q=new URLSearchParams(location.search), hp=new URLSearchParams(location.hash.slice(1));
   var code=(hp.get('d')||'').toLowerCase(), key='reise-'+code, st=null;
