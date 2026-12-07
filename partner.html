@@ -241,7 +241,7 @@ h3{font-family:var(--c);font-weight:700;font-size:22px;line-height:1.15;color:va
 .pa-p li{font-size:16.5px;line-height:1.45;color:var(--ink);}
 .pa-p li::marker{color:var(--navy);}
 
-/* Die Pakete: am Handy wischbare Vergleichskarten, am großen Bildschirm nebeneinander */
+/* Die Pakete */
 .pk-liste{margin-top:24px;}
 .pk-k{scroll-snap-align:start;flex:0 0 min(84%,330px);display:flex;flex-direction:column;gap:12px;background:#fff;border:1px solid var(--linie2);border-radius:6px;padding:20px 20px 20px;transition:border-color .25s,box-shadow .25s,background .25s;}
 .pk-k.empf{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy);}
@@ -269,7 +269,12 @@ h3{font-family:var(--c);font-weight:700;font-size:22px;line-height:1.15;color:va
 .pk-b.p{background:var(--or);border-color:var(--or);color:#fff;}
 .pk-k.drin .pk-b{background:var(--navy);color:#fff;}
 @media (hover:hover){.pk-b:hover{background:var(--zart);}.pk-b.p:hover{background:var(--or2);border-color:var(--or2);}.pk-k.drin .pk-b:hover{background:var(--tief);}}
-@media (min-width:1000px){.pk-liste{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;overflow:visible;margin:30px 0 0;padding:0;}#pkDots{display:none;}}
+/* 0.99.204 (Lukas, 03.12.2026): am Handy eine Spalte, am Rechner drei Karten oben und zwei zentriert darunter, vom größten zum kleinsten Paket.
+   Karten einer Reihe sind gleich hoch, die Liste füllt die Höhe, die Knöpfe stehen dadurch auf einer Linie. */
+.pk-liste{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;overflow:visible;scroll-snap-type:none;margin:24px 0 0;padding:0;}
+.pk-liste .pk-k{flex:none;scroll-snap-align:none;}
+#pkDots{display:none;}
+@media (min-width:900px){.pk-liste{grid-template-columns:repeat(6,minmax(0,1fr));margin-top:30px;}.pk-liste>.pk-k{grid-column:span 2;}.pk-liste>.pk-k:nth-child(4):nth-last-child(2){grid-column:2/span 2;}.pk-liste>.pk-k:nth-child(5):last-child{grid-column:4/span 2;}}
 .pk-nach{margin-top:14px;min-height:24px;}
 .pk-ok{margin:0;font-size:16.5px;line-height:1.5;color:var(--ink);}
 .pk-ok b{color:var(--navy);}
@@ -1018,9 +1023,9 @@ html.sg-zu{overflow:hidden;}
   mo.observe(app,{childList:true});
 })();
 </script>
-<script>window.PD_CFG={"url": "https://lvaukuzgcwgqipxwzabo.supabase.co", "anon": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx2YXVrdXpnY3dncWlweHd6YWJvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAxNTYwMTcsImV4cCI6MjEwNTczMjAxN30.jYZF8q8-SyCaWykM0wwcK58EzfTbO2VASKz1NIv1xbo", "build": "beta-0.99.203", "kontakt": {"personen": [{"name": "Sven Schill", "funktion": "Partnerschaften", "bild": "partner/ansprech-sven.jpg"}, {"name": "Tobias J\u00e4ger", "funktion": "Partnerschaften", "bild": "partner/ansprech-tobias.jpg"}, {"name": "Albert Klee", "funktion": "Abteilungsleitung Fu\u00dfball", "bild": "partner/ansprech-albert.jpg"}], "telefon": "06209 5290", "mail": "fussball@sv-moerlenbach.de"}, "wirkung": [{"titel": "Trainingsb\u00e4lle f\u00fcr die Jugend", "eins": "Trainingsball f\u00fcr die Jugend", "preis": 28}, {"titel": "Trikots\u00e4tze f\u00fcr eine Jugendmannschaft", "eins": "Trikotsatz f\u00fcr eine Jugendmannschaft", "preis": 450}, {"titel": "Jahresbeitr\u00e4ge eines Kindes", "eins": "Jahresbeitrag eines Kindes", "preis": 72}]};</script>
-<script src="partner-lib.js?v=beta-0.99.203"></script>
-<script src="partner-teilen.js?v=beta-0.99.203"></script><script src="partner.js?v=beta-0.99.203"></script>
+<script>window.PD_CFG={"url": "https://lvaukuzgcwgqipxwzabo.supabase.co", "anon": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx2YXVrdXpnY3dncWlweHd6YWJvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAxNTYwMTcsImV4cCI6MjEwNTczMjAxN30.jYZF8q8-SyCaWykM0wwcK58EzfTbO2VASKz1NIv1xbo", "build": "beta-0.99.204", "kontakt": {"personen": [{"name": "Sven Schill", "funktion": "Partnerschaften", "bild": "partner/ansprech-sven.jpg"}, {"name": "Tobias J\u00e4ger", "funktion": "Partnerschaften", "bild": "partner/ansprech-tobias.jpg"}, {"name": "Albert Klee", "funktion": "Abteilungsleitung Fu\u00dfball", "bild": "partner/ansprech-albert.jpg"}], "telefon": "06209 5290", "mail": "fussball@sv-moerlenbach.de"}, "wirkung": [{"titel": "Trainingsb\u00e4lle f\u00fcr die Jugend", "eins": "Trainingsball f\u00fcr die Jugend", "preis": 28}, {"titel": "Trikots\u00e4tze f\u00fcr eine Jugendmannschaft", "eins": "Trikotsatz f\u00fcr eine Jugendmannschaft", "preis": 450}, {"titel": "Jahresbeitr\u00e4ge eines Kindes", "eins": "Jahresbeitrag eines Kindes", "preis": 72}]};</script>
+<script src="partner-lib.js?v=beta-0.99.204"></script>
+<script src="partner-teilen.js?v=beta-0.99.204"></script><script src="partner.js?v=beta-0.99.204"></script>
 <script>(function(){ try{
   var q=new URLSearchParams(location.search), hp=new URLSearchParams(location.hash.slice(1));
   var code=(hp.get('d')||'').toLowerCase(), key='reise-'+code, st=null;
@@ -1052,9 +1057,9 @@ html.sg-zu{overflow:hidden;}
     if(e.data.reise==='merken'&&!(window.PD_TEILEN&&window.PD_TEILEN.aktiv)&&codeOk&&/^[0-9a-f-]{36}$/.test(String(e.data.sitzung||''))&&e.data.daten){ try{ rpc('partner_reise_merken',{p_code:code,p_sitzung:e.data.sitzung,p:e.data.daten}).catch(function(){}); }catch(x){} }
     if(e.data.reise==='bereit'){ var n=0, t=setInterval(function(){ var x=name(); if(!x){ if(++n>160){ clearInterval(t); zu(false); } return; } clearInterval(t);
       if(f.contentWindow)f.contentWindow.postMessage({reise:'name',name:x,gebunden:codeOk,identitaet:true},location.origin);
-      // 0.99.85: Logo der Firma für Bande, Trikot und Partnerwand der Präsentation (einfarbig wie im Partner-CI, weiß fürs Trikot)
+      // 0.99.85: Logo der Firma für Bande, Trikot und die Doppelpass-Seite der Präsentation (einfarbig wie im Partner-CI, weiß fürs Trikot)
       try{ var mk=window.PD_MARKE; if(mk&&mk.logo&&typeof LOGO!=='undefined'){ var dr=mk.druck||mk.logo,ar=mk.trikot||dr;
-        Promise.all([LOGO.alsDataUrl(dr,'farbe:#1d2760',900),LOGO.alsDataUrl(ar,'weiss',700),(/^data:image\/(png|jpeg|webp);base64,/.test(mk.logo)?Promise.resolve(mk.logo):LOGO.alsDataUrl(mk.logo,'original',500)),LOGO.alsDataUrl(ar,'schwarz',700)]).then(function(a){   // Partnerwand behält das Original, beide Ärmelvarianten nutzen dieselbe vorbereitete Quelle.
+        Promise.all([LOGO.alsDataUrl(dr,'farbe:#1d2760',900),LOGO.alsDataUrl(ar,'weiss',700),(/^data:image\/(png|jpeg|webp);base64,/.test(mk.logo)?Promise.resolve(mk.logo):LOGO.alsDataUrl(mk.logo,'original',500)),LOGO.alsDataUrl(ar,'schwarz',700)]).then(function(a){   // Doppelpass-Seite behält das Original, beide Ärmelvarianten nutzen dieselbe vorbereitete Quelle.
           if(f.contentWindow)f.contentWindow.postMessage({reise:'marke',bande:a[0],trikot:a[1],original:a[2],anzug:a[3],name:mk.name||''},location.origin); }).catch(function(){}); } }catch(z){}
       if(window.PD_TEILEN&&window.PD_TEILEN.aktiv){window.PD_TEILEN.rahmenBereit(f);return;}
       standP.then(function(st){ try{ var lok=JSON.parse(localStorage.getItem('reise-lok-'+code)||'null'); if(st&&lok&&lok.stand&&typeof lok.stand==='object'&&(!st.am||lok.t>Date.parse(st.am))&&Date.now()-lok.t<1000*60*60*24*30){ st.stand=lok.stand; st.am=new Date(lok.t).toISOString(); } }catch(x){} lokOk=true; if(f.contentWindow)f.contentWindow.postMessage({reise:'name',name:x||'',gebunden:codeOk,merken:codeOk&&!!st,termin:!!(st&&st.termin),stand:st&&st.stand||null,am:st&&st.am||null,widmung:st&&st.widmung||null},location.origin); }); },250); } };

@@ -241,6 +241,11 @@ html.bereit .foto-karte{opacity:1}
 .kacheln i{aspect-ratio:16/9;border:1px dashed rgba(20,27,71,.3)}
 .kacheln .ich{grid-column:span 2;background:#fff;display:grid;place-items:center;box-shadow:0 10px 24px -10px rgba(20,27,71,.6),0 0 0 3px var(--or);overflow:hidden;padding:0 6%}
 .kacheln .ich .passt{color:#1d2760}
+/* 0.99.204: Seite im Stadionheft Doppelpass statt Supporterwand (die Wand gibt es nicht mehr) */
+.kacheln.heft{grid-template-columns:1fr;gap:4.5%;align-content:start}
+.kacheln.heft .ich{grid-column:auto;aspect-ratio:16/5.6}
+.kacheln.heft i{aspect-ratio:auto;height:clamp(5px,1.1vw,9px);border:0;border-radius:4px;background:rgba(20,27,71,.13)}
+.kacheln.heft i:nth-child(3n){width:72%}
 .tabs{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:8px}
 .bue-w .unter{margin-top:0;font-size:15px;color:var(--grau)}
 @media(max-width:859px){.bue-r{margin-inline:calc(var(--rand)*-1)}}
