@@ -88,14 +88,14 @@
   const ZIEL_TEXT={jugend:'Jugend fördern',sichtbarkeit:'Im Ort sichtbar sein',mitarbeiter:'Azubis und Fachkräfte finden',netzwerk:'Andere Betriebe kennenlernen',events:'Bei Festen dabei sein',spende:'Einfach helfen'};
   const STUFE=['supporter','club','premium','p1896'];
 
-  let D=null, L=[], M=[], T=false;
+  let D=null, L=[], M=[], T=false; const VB={};   // VB: Vorab-Datum der ersten Rechnung je Beginn (288)
   // Termin mit Recht für Verträge: nur dann Sonderpreis, Sonstiges und Unterschrift für den Verein (der Server prüft dasselbe Recht)
   const TV=()=>T&&!!D&&D.vertrag_darf!==false;
   // Im Termin unterschreibt der Verein nur mit, wer ihn vertreten darf (Vorstand); sonst zeichnet er später gegen
   const VS=()=>TV()&&D.gegenzeichnen_darf===true;
   // Geschlossen ist der Vertrag erst mit der Unterschrift des Vereins (gegengezeichnet), vorher ist die Unterschrift des Partners sein Angebot
   const fest=R=>!!R&&(R.status==='aktiv'||!!R.gegengezeichnet_am);
-  const S={alle:new Set(),ziele:new Set(),herz:new Set(),budget:'',team:null,offen:new Set(),korb:[],saisons:1,start:[2,3,4,5].includes(new Date().getMonth())?'naechste':'jetzt',startWahl:[2,3,4,5].includes(new Date().getMonth()),auto:false,wl:[],
+  const S={alle:new Set(),ziele:new Set(),herz:new Set(),budget:'',team:null,offen:new Set(),korb:[],saisons:1,start:[2,3,4,5].includes(new Date().getMonth())?'naechste':'jetzt',startWahl:[2,3,4,5].includes(new Date().getMonth()),auto:true,autoWahl:false,wl:[],
     weg:null,bf:'alle',F:{},zust:false,nenn:true,befugt:false,sig:{p:false,v:false},unterzeichner:'',ergebnis:null,busy:false,spende:{betrag:0,zweck:'Jugend'},idem:null,vsig:null,vmodus:null,neuHinweis:false,neu:null,trotz:false};
   const lk=k=>L.find(x=>x.key===k);
   // Bei Glücksspiel, Alkohol und Ähnlichem: keine Werbung auf Jugendkleidung (im Deck „ohne Jugend-Trikot“)
@@ -119,7 +119,7 @@
     if(typeof f.adresse==='string'&&!f.strasse){const a=f.adresse.split(',').map(x=>x.trim());S.F.strasse=(a[0]||'').slice(0,120);if(a.length>1)S.F.ort=a.slice(1).join(', ').slice(0,120);}plzTrennen();
     if(S.ergebnis)return true;
     const w=p.wahl||{};S.korb=(Array.isArray(w.positionen)?w.positionen:[]).filter(e=>e&&lk(e.key)&&!['spende','sonstiges'].includes(lk(e.key).art)&&(!lk(e.key).je_mannschaft||M.some(m=>m.id===e.mannschaft))).map(e=>({id:++uid,key:e.key,mannschaft:e.mannschaft||null,menge:Math.max(1,Math.min(1000,+e.menge||1)),preis:null,text:'',naechste:false}));
-    S.saisons=[1,2,3,4,5].includes(+w.saisons)?+w.saisons:1;S.auto=!!w.auto_verlaengerung;S.start=startArt(String(w.beginn||'').slice(0,10));S.startWahl=true;S.angebot=null;S.konditionen=null;S.reiseNeu=false;S.standZeit=0;
+    S.saisons=[1,2,3,4,5].includes(+w.saisons)?+w.saisons:1;S.auto=!!w.auto_verlaengerung;S.autoWahl=true;S.start=startArt(String(w.beginn||'').slice(0,10));S.startWahl=true;S.angebot=null;S.konditionen=null;S.reiseNeu=false;S.standZeit=0;
     if(!D.angebot&&D.konditionen&&w.konditionen_id===D.konditionen.id&&auswahlSig(S.korb,S.saisons)===auswahlSig(D.konditionen.positionen,D.konditionen.saisons)&&String(w.beginn||'').slice(0,10)===String(D.konditionen.beginn||'').slice(0,10)&&!!w.auto_verlaengerung===!!D.konditionen.auto_verlaengerung)konditionenUebernehmen(D.konditionen,false);
     if(!D.angebot&&!S.konditionen){S.saisons=Math.min(3,S.saisons);if(S.start==='vereinbart')S.start='jetzt';}
     return true;
@@ -134,7 +134,7 @@
     return best?{id:best.id,off:Math.round(oben-best.t)}:null; }
   function merken(){ const st=ablage(); if(!st||!D)return;
     const fe=fertig(), F0=fe?{firma:S.F.firma,anrede:S.F.anrede,ansprech:S.F.ansprech,email:S.F.email}:S.F;
-    try{ st.setItem(SKEY,JSON.stringify({t:Date.now(),korb:S.korb,wl:S.wl,saisons:S.saisons,start:S.start,startWahl:!!S.startWahl,auto:S.auto,rmonat:S.rmonat||null,F:F0,herz:[...S.herz],ziele:[...S.ziele],budget:S.budget,team:S.team,ergebnis:demo()||!S.ergebnis?null:Object.assign({},S.ergebnis,{spendeBody:undefined}),angebot:S.angebot||null,konditionen:S.konditionen||null,reiseNeu:!!S.reiseNeu,pos:stelle(),antw:!!S.antw,idem:S.idem,bankZeit:S.bankZeit||0,idemOffen:S.idemOffen||null,nenn:S.nennStand||null,nennOffen:!!S.nennOffen,uid})); }catch(e){} }
+    try{ st.setItem(SKEY,JSON.stringify({t:Date.now(),korb:S.korb,wl:S.wl,saisons:S.saisons,start:S.start,startWahl:!!S.startWahl,auto:S.auto,autoWahl:!!S.autoWahl,rmonat:S.rmonat||null,sofortRg:!!S.sofortRg,F:F0,herz:[...S.herz],ziele:[...S.ziele],budget:S.budget,team:S.team,ergebnis:demo()||!S.ergebnis?null:Object.assign({},S.ergebnis,{spendeBody:undefined}),angebot:S.angebot||null,konditionen:S.konditionen||null,reiseNeu:!!S.reiseNeu,pos:stelle(),antw:!!S.antw,idem:S.idem,bankZeit:S.bankZeit||0,idemOffen:S.idemOffen||null,nenn:S.nennStand||null,nennOffen:!!S.nennOffen,uid})); }catch(e){} }
   function vergessen(){ const st=ablage(); try{ st&&st.removeItem(SKEY); }catch(e){} }
   function zurueckholen(){ const st=ablage(); if(!st)return false; let j=null; try{ j=JSON.parse(st.getItem(SKEY)||'null'); }catch(e){}
     if(!j||!(Date.now()-j.t<14*864e5))return false;
@@ -145,7 +145,7 @@
     const mOk=e=>!lk(e.key).je_mannschaft||M.some(m=>m.id===e.mannschaft), vorher=(j.korb||[]).filter(ok).length+(j.wl||[]).filter(w=>lk(w.key)).length;
     S.korb=(j.korb||[]).filter(ok).filter(mOk); S.wl=(j.wl||[]).filter(w=>lk(w.key)).filter(mOk);
     if(S.korb.length+S.wl.length<vorher)setTimeout(()=>toast('Eine Mannschaft aus eurer Auswahl spielt in dieser Saison nicht mehr. Bitte wähl eine andere.'),900); S.saisons=[1,2,3].includes(j.saisons)||((ang||kondAktiv)&&j.saisons>=1&&j.saisons<=5)?j.saisons:1; S.angebot=ang; S.standZeit=+j.t||0; if(j.antw)S.antw=true; S.pos=j.pos&&/^[a-z0-9-]+$/.test(j.pos.id||'')?j.pos:null;
-    if(!ang)S.korb.forEach(e=>{ if(e.ang){ delete e.ang; if(!T&&lk(e.key).preis!=null)e.preis=null; } }); S.start=j.start==='naechste'?'naechste':j.start==='vereinbart'&&(ang||kondAktiv)?'vereinbart':'jetzt'; S.startWahl=typeof j.startWahl==='boolean'?j.startWahl:S.start==='naechste'; S.auto=!!j.auto; S.rmonat=+j.rmonat>=1&&+j.rmonat<=12?+j.rmonat:null;
+    if(!ang)S.korb.forEach(e=>{ if(e.ang){ delete e.ang; if(!T&&lk(e.key).preis!=null)e.preis=null; } }); S.start=j.start==='naechste'?'naechste':j.start==='vereinbart'&&(ang||kondAktiv)?'vereinbart':'jetzt'; S.startWahl=typeof j.startWahl==='boolean'?j.startWahl:S.start==='naechste'; S.autoWahl=!!j.autoWahl; S.auto=S.autoWahl?!!j.auto:true;   /* 0.99.213: Verlängerung ist Vorgabe (Albert), außer der Partner hat sie selbst ausgeschaltet */ S.rmonat=+j.rmonat>=1&&+j.rmonat<=12?+j.rmonat:null; S.sofortRg=!!j.sofortRg;
     if(ang&&ang.beginn&&ang.sig===angebotSig()){const h=iso(new Date());S.start=startArt(ang.beginn>h?ang.beginn:h);ang.sig=angebotSig();}
     Object.keys(j.F||{}).forEach(k=>{ if(j.F[k])S.F[k]=String(j.F[k]).slice(0,120); });
     (j.herz||[]).forEach(z=>WELT[z]&&S.herz.add(z)); (j.ziele||[]).forEach(z=>S.ziele.add(z)); if(j.budget)S.budget=j.budget; if(j.team&&M.some(m=>m.id===j.team))S.team=j.team;
@@ -173,9 +173,12 @@
       return; }
     L=filtern(D.leistungen||[]); M=D.mannschaften||[]; T=!!D.team; exklusivSperre();
     try{ D.konditionen=demo()?null:await rpc('partner_konditionen_lesen',{p_code:code}); }catch(e){ app.innerHTML='<div class="leer-hinweis"><h2 class="g">Konditionen gerade nicht erreichbar</h2><p>Bitte lade die Seite noch einmal, damit die vereinbarten Preise sicher stimmen.</p><button type="button" class="knopf-w" id="kondNochmal">Noch einmal laden</button></div>'; $('#kondNochmal').onclick=laden; return; }
+    // 0.99.212 (288): Hat die Firma die erste Rechnung vorab zugesagt bekommen (Zusage mit Wunschdatum oder Vorab-Rechnung), steht das so im Vertrag. Ein Abruf je möglichem Beginn.
+    if(!demo()){ const kb=[D.naechste_saison,iso(new Date()),D.konditionen&&D.konditionen.beginn,D.angebot&&D.angebot.beginn].map(x=>String(x||'').slice(0,10)).filter(x=>/^\d{4}-\d\d-\d\d$/.test(x));
+      await Promise.all([...new Set(kb)].map(b=>rpc('partner_vorab',{p_code:code,p_beginn:b,p_monat:6},8000).then(x=>{ VB[b]=x&&/^\d{4}-\d\d-\d\d$/.test(x.bis||'')?x.bis:null; }).catch(()=>{}))); }
     const dk=D.deck||{}, pt=D.partner||{};
     const pp=dk.passung||{}; ((pt.ziele||[]).length?pt.ziele:pp.ziele||[]).forEach(z=>S.ziele.add(z)); ((pt.interessen||[]).length?pt.interessen:pp.herz||[]).forEach(z=>{ if(WELT[z])S.herz.add(z); }); if(pt.budget)S.budget=pt.budget; if((pt.ziele||[]).length||(pt.interessen||[]).length||pt.budget)S.antw=true;   // früher schon beantwortet
-    S.F={firma:dk.firma||'',anrede:dk.anrede||'',ansprech:dk.ansprech||'',email:dk.email||'',telefon:'',strasse:'',plz:'',ort:'',ustid:''};
+    S.F={firma:dk.firma||'',anrede:dk.anrede||'',ansprech:dk.ansprech||'',email:dk.email||'',telefon:dk.telefon||'',strasse:'',plz:'',ort:'',ustid:''};
     const adr=String(dk.adresse||'').split(',').map(x=>x.trim()); if(adr.length>=2){ S.F.strasse=adr[0]; S.F.ort=adr.slice(1).join(', '); } else S.F.strasse=adr[0]||'';
     plzTrennen();
     S.unterzeichner=S.unterzeichner||''; S.funktionV=S.funktionV||D.gegenzeichnen_funktion||'';
@@ -205,7 +208,7 @@
       const korb0=A0.positionen.filter(p=>p.key!=='spende'&&lk(p.key)).map(p=>{ const l=lk(p.key), ein=p.einzel!=null?+p.einzel:null;
         return {id:++uid,key:p.key,mannschaft:p.mannschaft||null,menge:+p.menge||1,preis:l.preis==null||(ein!=null&&ein!==+l.preis)?ein:null,text:p.text||'',naechste:false,ang:true,fest:!!p.fest,nachlass:+p.nachlass||0,basis:p.basis,zusatzpaket:!!p.zusatzpaket}; });
       const ab0=String(A0.beginn||'').slice(0,10);
-      if(korb0.length){ const sp0=S.korb.filter(e=>e.key==='spende'); S.korb=korb0.concat(sp0); S.saisons=+A0.saisons>=1&&+A0.saisons<=5?+A0.saisons:1; S.auto=!!A0.auto; S.start=startArt(ab0>iso(new Date())?ab0:iso(new Date())); S.startWahl=true; S.weg='vertrag';
+      if(korb0.length){ const sp0=S.korb.filter(e=>e.key==='spende'); S.korb=korb0.concat(sp0); S.saisons=+A0.saisons>=1&&+A0.saisons<=5?+A0.saisons:1; S.auto=!!A0.auto; S.autoWahl=true; S.start=startArt(ab0>iso(new Date())?ab0:iso(new Date())); S.startWahl=true; S.weg='vertrag';
         S.angebot={nr:A0.nr,beginn:ab0,abrechnung_fassung:+A0.abrechnung_fassung||0,konditionen_id:A0.konditionen_id||null}; S.angebot.sig=angebotSig(); S.trotz=true; ausAngebot=A0; } }
     if(!S.angebot&&!S.ergebnis&&D.konditionen){
       const alt=(()=>{ try{return JSON.parse(ablage()?.getItem(SKEY)||'null');}catch(e){return null;} })();
@@ -1033,7 +1036,7 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
     if(w.beginn!==String(D.naechste_saison).slice(0,10)){ toast('Die Saison aus der Präsentation ist nicht mehr aktuell. Bitte wählt Paket und Start hier neu.'); return null; }
     const vorher={start:S.start,startWahl:S.startWahl,saisons:S.saisons,auto:S.auto};
     S.start='naechste'; S.startWahl=true;
-    if([1,2,3].includes(+w.saisons))S.saisons=+w.saisons; if(typeof w.auto==='boolean')S.auto=w.auto;
+    if([1,2,3].includes(+w.saisons))S.saisons=+w.saisons; if(typeof w.auto==='boolean'){ S.auto=w.auto; S.autoWahl=true; }
     const rein=k=>{ const l=lk(k); if(!l)return; if(l.art==='paket'&&hatPaket())return; if(S.korb.some(e=>e.key===k))return;
       if(l.je_mannschaft){ const t=['aermel_anzug_l','aermel_anzug_r'].includes(k)?w.anzug_team:(w.teams&&typeof w.teams==='object'?w.teams[k]:null); if(t&&M.some(m=>m.id===t)&&frei(l,t)>0){dazu(k,t,true);n++;return;} offen.push(l.titel); return; } if(frei(l,null)===0)return; dazu(k,null,true); n++; };
     if(w.paket&&w.paket!=='keins')rein(w.paket); (Array.isArray(w.extras)?w.extras:[]).slice(0,12).forEach(k=>rein(String(k)));
@@ -1056,10 +1059,12 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
       if((e.ang||e.kond)&&e.preis!=null){o.preis=+e.preis; if(e.fest)o.fest=true; if(e.nachlass!=null)o.nachlass=+e.nachlass; if(e.basis!=null)o.basis=+e.basis; if(e.zusatzpaket)o.zusatzpaket=true;}
       if(e.text)o.text=e.text; if(e.zweck)o.zweck=e.zweck; return o; }); }
   function abrechnungFassung(){ if(fertig())return +S.ergebnis.abrechnung_fassung||0; return S.angebot?(+S.angebot.abrechnung_fassung||0):S.korb.some(e=>CA_KEYS.includes(e.key))?1:0; }
-  const rechenOpt=()=>({abrechnung_fassung:abrechnungFassung()});
+  const rechenOpt=()=>({abrechnung_fassung:abrechnungFassung(),gesamt:gesamtRg()});
+  // 0.99.213 (Albert, 07.12.2026): Wer zwei oder drei Saisons bucht, bekommt eine Rechnung über alles. Nicht bei einer Vorab-Zusage (die erste Saison ist dann schon berechnet).
+  function gesamtRg(){ return S.saisons>=2&&!vorab(); }
   const hatTrikot=c=>c.abrechnung_fassung===1&&c.positionen.some(p=>CA_KEYS.includes(p.key));
   function rechnung(){ return PLIB.rechnen(posFuerServer(),L,S.saisons,rechenOpt()); }
-  function faelligAm(){ return [beginn(),iso(new Date(Date.now()+14*864e5))].sort()[1]; }
+  function faelligAm(){ const f=iso(new Date(Date.now()+14*864e5)); return S.sofortRg?f:[beginn(),f].sort()[1]; }
   const spaeterBeginn=()=>beginn()>iso(new Date());
   const rgSofort=()=>{ const V=D.verein||{}; return !(ust()>0)||!!(V.steuernr||V.ustid); };   // ohne Steuernummer legt der Server die Rechnung erst später an
   function startArt(d){ return d===String(D.naechste_saison).slice(0,10)?'naechste':d===iso(new Date())?'jetzt':'vereinbart'; }
@@ -1089,7 +1094,7 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
     if(!k||!Array.isArray(k.positionen)||!k.positionen.length||k.positionen.some(e=>!lk(e.key)||lk(e.key).je_mannschaft&&!M.some(m=>m.id===e.mannschaft)))return false;
     const sp=S.korb.filter(e=>e.key==='spende');
     S.korb=k.positionen.map(e=>({id:++uid,key:e.key,mannschaft:e.mannschaft||null,menge:+e.menge||1,preis:+e.einzel,text:e.text||'',nachlass:+e.nachlass||0,basis:e.basis,fest:!!e.fest,zusatzpaket:!!e.zusatzpaket,kond:true,naechste:false})).concat(sp);
-    S.saisons=+k.saisons; S.auto=!!k.auto_verlaengerung;
+    S.saisons=+k.saisons; S.auto=!!k.auto_verlaengerung; S.autoWahl=true;
     S.start=startArt(String(k.beginn).slice(0,10)); S.startWahl=true;
     S.angebot=null; S.reiseNeu=false; S.konditionen={id:k.id,beginn:String(k.beginn).slice(0,10)}; S.konditionen.sig=angebotSig(); S.trotz=true;
     konditionenSenden(); if(zeigen){merken();katalog();korb();toast('Die vereinbarten Konditionen sind übernommen.');} return true;
@@ -1236,7 +1241,10 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
   const posOhneSpende=()=>posFuerServer().filter(o=>o.key!=='spende');
   function rechnungVertrag(){ return PLIB.rechnen(posOhneSpende(),L,S.saisons,rechenOpt()); }
   // Eine Saison ohne Verlängerung oder nur Einmaliges: es gibt genau eine Rechnung, also nicht „erste“
-  const eineRg=c=>!hatTrikot(c)&&(!(c.netto_jahr>0)||(S.saisons===1&&!S.auto));
+  const eineRg=c=>!hatTrikot(c)&&(!(c.netto_jahr>0)||(!S.auto&&(S.saisons===1||!!c.gesamt)));
+  // 0.99.213: Bezeichnung der (ersten) Rechnung. Bei mehreren Saisons kommt alles in einer Rechnung.
+  const rgLabel=c=>c.gesamt?'Rechnungsbetrag für '+S.saisons+' Saisons':eineRg(c)?'Rechnungsbetrag':'Erste Rechnung';
+  const rgW=c=>c.gesamt?'Die Rechnung für alle '+S.saisons+' Saisons':eineRg(c)?'Die Rechnung':'Die erste Rechnung';
   function summeNeu(){
     const Z=$('#summe'); if(!Z)return; const c=rechnung(), hatSaison=c.hat_saison, R=ersteRechnung(c);
     Z.hidden=!S.korb.length; Z.classList.remove('abr');
@@ -1244,7 +1252,7 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
         ${c.einmalig?`<div class="z"><span>Einmalig</span><span>${eur(c.einmalig,true)}</span></div>`:''}
         <div class="s"><span class="s-l">${hatTrikot(c)?'Voraussichtlicher Gesamtbetrag':hatSaison?`Gesamt über die Laufzeit${S.saisons>1?` (${S.saisons} Saisons${c.rabatt?', mit '+Math.round(c.rabatt*100)+' % Vorteil':''})`:''}`:'Gesamt'}, netto</span><b>${eur(c.netto_gesamt,true)}</b></div>
         ${hatSaison?`<div class="z"><span>Laufzeit</span><span>${datum(beginn())} bis ${datum(ende(c))}</span></div>`:''}
-        ${R.netto>0?`<div class="er"><span class="er-k">${eineRg(rechnungVertrag())?'Rechnungsbetrag':'Erste Rechnung'}</span><div><span>Netto</span><span>${eur(R.netto,true)}</span></div>${ust()>0?`<div><span>Umsatzsteuer ${ust()} %</span><span>${eur(R.ust,true)}</span></div>`:''}<div class="b"><span>Brutto</span><span>${eur(R.brutto,true)}</span></div></div>`:''}
+        ${R.netto>0?`<div class="er"><span class="er-k">${rgLabel(rechnungVertrag())}</span><div><span>Netto</span><span>${eur(R.netto,true)}</span></div>${ust()>0?`<div><span>Umsatzsteuer ${ust()} %</span><span>${eur(R.ust,true)}</span></div>`:''}<div class="b"><span>Brutto</span><span>${eur(R.brutto,true)}</span></div>${c.netto_jahr>0?`<div class="er-w"><span>Kommt</span><span>${rgWannTxt(c)}</span></div>`:''}</div>`:''}
         ${hatTrikot(c)?`<div class="sp-z2 trikot-rg"><span>Trikots und Ärmel, eigene Rechnung nach bestätigter Stückzahl</span><b>${eur(c.trikot_netto,true)} netto</b></div>`:''}
         ${c.spende?`<div class="sp-z2"><span>Deine Spende, getrennt abgerechnet und ohne Umsatzsteuer</span><b>${eur(c.spende,true)}</b></div>`:''}
         ${wirkungHtml(c)}
@@ -1265,7 +1273,7 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
   function wirkungHtml(c){ const w=wirkungZahl(c&&c.netto_gesamt); if(!w)return '';
     return `<div class="wirk"><b>${w.n}</b><span>So viel wie ${w.n} ${esc(w.titel)}. Euer Beitrag geht in den ganzen Verein, das hier ist nur zum Vorstellen.</span></div>`; }
   function korb(){
-    const K=$('#korbIn'); if(!K)return; if(S.auto&&!fertig()){ const f0=fristDatum(rechnung()); if(f0&&f0<iso(new Date()))S.auto=false; } if(!fertig())angebotPruefen(); const c=rechnung(), mn=id=>(M.find(m=>m.id===id)||{}).name||id, V=D.verein||{};
+    const K=$('#korbIn'); if(!K)return; if(!fertig()){ const f0=fristDatum(rechnung()), vorbei=!!(f0&&f0<iso(new Date())); if(S.auto&&vorbei)S.auto=false; else if(!S.auto&&!vorbei&&!S.autoWahl)S.auto=true; }   /* 0.99.213: an, sobald es wieder geht, solange der Partner nicht selbst ausgeschaltet hat */ if(!fertig())angebotPruefen(); const c=rechnung(), mn=id=>(M.find(m=>m.id===id)||{}).name||id, V=D.verein||{};
     const bk=K.closest('.bk'); if(bk)bk.classList.toggle('fertig',fertig()); const bl=$('#bkLeer'); if(bl)bl.hidden=fertig()||S.korb.length>0;
     if(fertig()){ const R=S.ergebnis, ps=(R.positionen||[]).concat(R.spende?R.spende.positionen||[]:[]);
       const spP=ps.filter(p=>p.art==='spende'||p.key==='spende'), vP=ps.filter(p=>!spP.includes(p)), bis=(()=>{ try{ const e=ende(rechnungVertrag()); return e?datum(e):''; }catch(_){ return ''; } })(), spZw=(S.korb.find(e=>e.key==='spende')||{}).zweck,
@@ -1315,7 +1323,7 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
         <div class="opts" role="radiogroup" aria-label="Start">${[['jetzt','Ab sofort','Gleich los, bis zum '+datum((+String(D.saison).slice(0,4)+S.saisons)+'-06-30')+'.'],['naechste','Ab Saison '+saisonTxt(D.naechste_saison),'Los geht es am '+datum(String(D.naechste_saison).slice(0,10))+'. Zahlen müsst ihr erst zum Start.'],...(S.start==='vereinbart'?[['vereinbart','Vereinbart ab '+datum(beginn()),'So steht der Beginn in eurer Vereinbarung.']]:[])].map(([k,t,s])=>{ const aus=k==='jetzt'&&naechsteDrin;
           return `<button type="button" class="opt${S.start===k?' on':''}" data-st="${k}" role="radio" aria-checked="${S.start===k}" tabindex="${S.start===k?0:-1}"${aus?' disabled':''}><b>${t}</b><small>${aus?'Ein Baustein ist erst ab '+saisonTxt(D.naechste_saison)+' frei':s}</small></button>`; }).join('')}</div>
         ${S.start==='jetzt'&&iso(new Date())>String(D.saison).slice(0,10)?`<p class="einmal lz-notiz">Berechnet wird die ganze Saison ${saisonTxt(D.saison)}, auch wenn sie schon läuft. Lieber mit einer neuen Saison anfangen? Dann oben „Ab Saison ${saisonTxt(D.naechste_saison)}“ wählen. Zahlen müsst ihr dann erst zum Start.${S.saisons===1&&basis>0?` Nehmt ihr zwei Saisons, seid ihr bis zum ${datum(endeNach(2))} dabei und spart ${eur(Math.round(basis*2*.05*100)/100).replace(' ','\u00a0')}.`:''}</p>`:''}
-        <button type="button" class="sw${S.auto?' on':''}${fristVorbei?' aus':''}" id="swAuto" role="switch" aria-checked="${S.auto}"${fristVorbei?' aria-disabled="true"':''}><span>Automatisch verlängern<small>${fristVorbei?`Bei diesem Start ist die Kündigungsfrist dieser Saison schon vorbei. Mit zwei Saisons oder dem Start zur nächsten Saison lässt sich die Verlängerung einschalten.`:S.auto?`An. ${S.saisons>1?'Danach verlängert sich der Vertrag um je eine Saison, dann zum Preis ohne Laufzeitvorteil.':'Verlängert sich um je eine Saison.'} Kündigen geht bis zum ${fd?datum(fd):'31.03.'}, ${V.email?'eine Mail an '+esc(V.email)+' genügt':'eine kurze Mail genügt'}.`:`Aus. Der Vertrag endet am ${endeTxt} von selbst.`}</small></span><span class="schalter" aria-hidden="true"><i></i></span></button></div>`:leer?'':`<div class="unter"><h3>Laufzeit</h3><p class="einmal">Einmalige Leistung. Es gibt keine Laufzeit und nichts zu kündigen.</p></div>`}
+        <button type="button" class="sw${S.auto?' on':''}${fristVorbei?' aus':''}" id="swAuto" role="switch" aria-checked="${S.auto}"${fristVorbei?' aria-disabled="true"':''}><span>Automatisch verlängern<small>${fristVorbei?`Bei diesem Start ist die Kündigungsfrist dieser Saison schon vorbei. Mit zwei Saisons oder dem Start zur nächsten Saison lässt sich die Verlängerung einschalten.`:S.auto?`An. ${S.saisons>1?'Danach verlängert sich der Vertrag um je eine Saison, dann zum Preis ohne Laufzeitvorteil.':'Verlängert sich um je eine Saison.'} Kündigen geht bis zum ${fd?datum(fd):'31.03.'}, ${V.email?'eine Mail an '+esc(V.email)+' genügt':'eine kurze Mail genügt'}.`:`Aus. Der Vertrag endet am ${endeTxt} von selbst.`}</small></span><span class="schalter" aria-hidden="true"><i></i></span></button>${sofortHtml(c,'swSofort')}</div>`:leer?'':`<div class="unter"><h3>Laufzeit</h3><p class="einmal">Einmalige Leistung. Es gibt keine Laufzeit und nichts zu kündigen.</p></div>`}
       ${avZahlHtml(c)}
       ${spOffen?'':`<div class="unter"><button type="button" class="textknopf" id="spAuf">Zusätzlich etwas ohne Gegenleistung geben? Spende hinzufügen</button></div>`}
       <div class="unter"${spOffen?'':' hidden'}><h3>Spende</h3><div class="sp"><div style="font-size:16px;line-height:1.5">Für eine Spende gibt es keine Gegenleistung. Du bestimmst, wofür wir das Geld einsetzen.</div>
@@ -1338,7 +1346,8 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
     K.querySelectorAll('[data-sa]').forEach(b=>b.onclick=()=>{ if(S.saisons===+b.dataset.sa)return; S.saisons=+b.dataset.sa; gruppe('[data-sa]',b); tipp(); const sel=`[data-sa="${b.dataset.sa}"]`; setTimeout(()=>geankert(sel,()=>nachKorb()),180); });
     K.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{ if(S.start===b.dataset.st)return; S.start=b.dataset.st; S.startWahl=true; gruppe('[data-st]',b); tipp(); const sel=`[data-st="${b.dataset.st}"]`; setTimeout(()=>geankert(sel,()=>{ korbPruefen(); nachKorb(true); }),180); });
     K.querySelectorAll('#laufzeit [role="radiogroup"]').forEach(radioPfeile);
-    const swA=K.querySelector('#swAuto'); if(swA)swA.onclick=()=>{ if(swA.getAttribute('aria-disabled')==='true')return toast('Für diesen Start ist die Kündigungsfrist dieser Saison schon vorbei. Mit zwei Saisons oder dem Start zur nächsten Saison lässt sich die Verlängerung einschalten.'); S.auto=!S.auto; swA.classList.toggle('on',S.auto); swA.setAttribute('aria-checked',String(S.auto)); tipp(); setTimeout(()=>geankert('#swAuto',()=>nachKorb()),220); };
+    const swA=K.querySelector('#swAuto'); if(swA)swA.onclick=()=>{ if(swA.getAttribute('aria-disabled')==='true')return toast('Für diesen Start ist die Kündigungsfrist dieser Saison schon vorbei. Mit zwei Saisons oder dem Start zur nächsten Saison lässt sich die Verlängerung einschalten.'); S.auto=!S.auto; S.autoWahl=true; swA.classList.toggle('on',S.auto); swA.setAttribute('aria-checked',String(S.auto)); tipp(); setTimeout(()=>geankert('#swAuto',()=>nachKorb()),220); };
+    const swS=K.querySelector('#swSofort'); if(swS)swS.onclick=()=>{ S.sofortRg=!S.sofortRg; swS.classList.toggle('on',S.sofortRg); swS.setAttribute('aria-checked',String(S.sofortRg)); tipp(); merken(); setTimeout(()=>geankert('#swSofort',()=>nachKorb()),220); };
     const sa0=K.querySelector('#spAuf'); if(sa0)sa0.onclick=()=>{ S.spendeAuf=true; korb(); const b=$('[data-sp="50"]'); if(b)b.focus(); };
     const setSp=(v,still)=>{ v=betrag(v); if(!isFinite(v)){ toast('Bitte nur einen Betrag in Euro eintragen, zum Beispiel 50 oder 25,50.'); return; } v=Math.max(0,v);
       if(v>100000){ toast('Für Beträge über 100.000 € sprich uns bitte direkt an.'); return; } const z=K.querySelector('#spZweck').value; S.spende.zweck=z; const e=S.korb.find(x=>x.key==='spende');
@@ -1396,8 +1405,7 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
         <label id="avTmL" hidden>Mannschaft<select id="avTm"></select></label><button type="button" id="avAdd">Dazunehmen</button></div>
         <p class="av-n" id="avN" role="status"></p></div></div>`; }
   function avZahlHtml(c){ if(!TV()||fertig()||!S.korb.some(e=>e.key!=='spende'))return '';
-    return `<div class="unter" id="avZahl"><h3>Rechnung und Zahlung</h3>${c.netto_jahr>0?`<label class="av-rm">Rechnung jeweils im <select id="avRm">${PLIB.MONATE.map((n,i)=>`<option value="${i+1}"${i+1===rmonat()?' selected':''}>${n}</option>`).join('')}</select></label>
-      <p class="einmal">Der Monat steht so im Vertrag. Zahlbar ist jede Rechnung 14 Tage nach Rechnungsdatum. Einmalige Leistungen stehen in der ersten Rechnung${c.abrechnung_fassung===1&&c.trikot_netto>0?', Trikots und Ärmel rechnen wir getrennt nach bestätigter Stückzahl ab':''}.</p>`:`<p class="einmal">Die Rechnung kommt, sobald der Vertrag geschlossen ist, und ist 14 Tage nach Rechnungsdatum zahlbar.</p>`}
+    return `<div class="unter" id="avZahl"><h3>Rechnung und Zahlung</h3>${c.netto_jahr>0?`<p class="einmal">${c.gesamt?`Eine Rechnung über alle ${S.saisons} Saisons, sie kommt ${rgWannTxt(c)}.`:`Die erste Rechnung kommt ${rgWannTxt(c)}, jede weitere im ${PLIB.MONATE[rmonat()-1]}.`}${sofortMoeglich(c)?' Zahlt die Firma lieber sofort, zum Beispiel wegen der Steuer: Schalter „Rechnung sofort“ oben bei der Laufzeit.':''} Zahlbar ist jede Rechnung 14 Tage nach Rechnungsdatum. Einmalige Leistungen stehen in der ersten Rechnung${c.abrechnung_fassung===1&&c.trikot_netto>0?', Trikots und Ärmel rechnen wir getrennt nach bestätigter Stückzahl ab':''}.</p>`:`<p class="einmal">Die Rechnung kommt, sobald der Vertrag geschlossen ist, und ist 14 Tage nach Rechnungsdatum zahlbar.</p>`}
       <p class="einmal av-g">Zahlt die Firma mit einer eigenen Leistung statt mit Geld? Der Vertrag bleibt derselbe: Verein und Firma schreiben je eine Rechnung, beide werden verrechnet. Leistung, Wert und genutzte Termine hältst du in der App in der Akte der Firma unter „Gegengeschäft“ fest.</p></div>`; }
   function avBinden(K){ const B=K.querySelector('#avBox'), rm=K.querySelector('#avRm');
     if(rm)rm.onchange=()=>{ S.rmonat=+rm.value; merken(); if(!S.ergebnis)abschluss(); };
@@ -1430,15 +1438,70 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
 
   // ---------- Abschluss ----------
   // Rechnungsmonat (seit 0.99.81): Vorgabe August, der Partner kann einen anderen Monat wählen. Der Monat steht im Vertrag (§ Vergütung und Zahlung).
-  function rmonat(){ return +S.rmonat>=1&&+S.rmonat<=12?+S.rmonat:PLIB.RECHNUNG_MONAT; }
+  // 0.99.213 (Albert): „Normalerweise Rechnung August.“ Die Auswahl des Monats ist weg, dafür der Schalter „Rechnung sofort“.
+  function rmonat(){ return PLIB.RECHNUNG_MONAT; }
   function rgTag(){ return PLIB.rechnungTag(rmonat(),beginn()); }
-  function rgSpaeter(c){ return c.netto_jahr>0&&rgTag()>iso(new Date()); }
+  // 0.99.212: Vorab-Datum der ersten Rechnung (vom Server, je Beginn), nur wenn es vor dem Rechnungstag liegt, wie private.partner_vorab_bis
+  function vorab(){ const b=String(beginn()||'').slice(0,10), d=VB[b]; return d&&d<rgTag()?d:null; }
+  function rgSpaeter(c){ return c.netto_jahr>0&&!vorab()&&rgTag()>iso(new Date())&&!S.sofortRg; }
+  // 0.99.213: Rechnung sofort statt im August, nur wenn sie sonst später käme (z. B. Start zur nächsten Saison)
+  function sofortMoeglich(c){ return c.netto_jahr>0&&!vorab()&&rgTag()>iso(new Date()); }
+  function sofortAn(c){ return !!S.sofortRg&&sofortMoeglich(c); }
+  function sofortHtml(c,id){ if(!sofortMoeglich(c))return ''; const on=!!S.sofortRg, j=new Date().getFullYear();
+    return `<button type="button" class="sw${on?' on':''}" id="${id}" role="switch" aria-checked="${on}"><span>Rechnung sofort statt im ${rgMonatJahr()}<small>${on?`An. Die Rechnung kommt, sobald der Vertrag geschlossen ist, und ist 14 Tage danach zahlbar. So könnt ihr den Betrag noch ${j} verbuchen.`:`Aus. Die Rechnung kommt im ${rgMonatJahr()}. Wollt ihr noch ${j} zahlen, zum Beispiel wegen der Steuer, schaltet das hier ein.`}</small></span><span class="schalter" aria-hidden="true"><i></i></span></button>`; }
+  // ---------- 0.99.213: Fenster „Angebot an Partner“ (nur Partner-Team im Termin) ----------
+  // Albert, 07.12.2026: Empfänger, Vorname, Nachname, per Sie oder Du wählen und den vorbereiteten Text passend zum Angebot ändern können.
+  // Erst „Angebot senden“ schickt die Mail im HTML-Design des Vereins (partner-deck). Der Text ist reiner Text, Anrede und Gruß setzt der Server.
+  function amText(du,c){ c=c||rechnung(); const mn=id=>(M.find(m=>m.id===id)||{}).name||id, pos=(c.positionen||[]).filter(p=>p.key!=='spende');
+    const liste=pos.map(p=>p.titel+(p.mannschaft?' ('+mn(p.mannschaft)+')':'')+(p.menge>1?', '+p.menge+' Stück':'')), was=liste.length>1?liste.slice(0,-1).join(', ')+' und '+liste[liste.length-1]:(liste[0]||'die Leistungen aus dem Angebot');
+    const firma=String(S.F.firma||'').trim()||'eurem Betrieb', lz=c.hat_saison?(S.saisons>1?S.saisons+' Saisons':'eine Saison')+' ab dem '+datum(beginn()):'', betrag=c.netto_gesamt>0?eur(c.netto_gesamt,true)+' netto zuzüglich Umsatzsteuer':'';
+    const s1=du?`wie besprochen schicken wir dir hier unser Angebot für eine Partnerschaft von ${firma} mit dem SV/BSC Mörlenbach.`:`wie besprochen schicken wir Ihnen hier unser Angebot für eine Partnerschaft von ${firma} mit dem SV/BSC Mörlenbach.`;
+    const s2=`Darin stehen ${was}${lz?', für '+lz:''}.${betrag?' Zusammen sind das '+betrag+'.':''}`;
+    const s3=du?'Die Preise halten wir 14 Tage für euch fest. Wenn alles passt, kannst du über den Knopf unten direkt online unterschreiben, das geht am Handy in einer Minute. Freie Plätze vergeben wir nach der Reihenfolge der Unterschriften.':'Die Preise halten wir 14 Tage für Sie fest. Wenn alles passt, können Sie über den Knopf unten direkt online unterschreiben, das geht am Handy in einer Minute. Freie Plätze vergeben wir nach der Reihenfolge der Unterschriften.';
+    const s4=du?'Melde dich gern, wenn du Fragen hast.':'Melden Sie sich gern, wenn Sie Fragen haben.';
+    return [s1,s2,s3,s4].join('\n\n'); }
+  function amGruss(m){ const v=String(m.vorname||'').trim(), n=String(m.nachname||'').trim();
+    return m.du?(v?'Hallo '+v+',':'Hallo,'):(n&&(m.anrede==='Frau'||m.anrede==='Herr')?'Guten Tag '+m.anrede+' '+n+',':(v||n?'Guten Tag '+[v,n].filter(Boolean).join(' ')+',':'Guten Tag,')); }
+  function angebotDialog(){ if(S.busy)return; const F=S.F, teile=String(F.ansprech||'').trim().split(/\s+/).filter(Boolean), alt=S.angebotMail||{};
+    const m={du:alt.du!=null?!!alt.du:true, vorname:alt.vorname!=null?alt.vorname:(teile.length>1?teile.slice(0,-1).join(' '):teile[0]||''), nachname:alt.nachname!=null?alt.nachname:(teile.length>1?teile[teile.length-1]:''), anrede:F.anrede||alt.anrede||'', email:String(F.email||'').trim()};
+    let eigen=!!alt.eigen, text=alt.eigen&&alt.text?alt.text:amText(m.du);
+    const d=document.createElement('dialog'); d.className='am-dlg'; d.setAttribute('aria-labelledby','amT');
+    d.innerHTML=`<form method="dialog" class="am-f" novalidate><h3 id="amT">Angebot an Partner senden</h3>
+      <label>E-Mail<input name="email" type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="120" value="${esc(m.email)}"></label>
+      <div class="am-z"><label>Vorname<input name="vorname" maxlength="60" autocapitalize="words" value="${esc(m.vorname)}"></label><label>Nachname<input name="nachname" maxlength="60" autocapitalize="words" value="${esc(m.nachname)}"></label></div>
+      <div class="am-z"><label>Anrede<select name="anrede"><option value="">ohne</option>${['Frau','Herr'].map(a=>`<option${m.anrede===a?' selected':''}>${a}</option>`).join('')}</select></label>
+        <div class="am-ds" role="radiogroup" aria-label="Ansprache"><button type="button" data-du="1" role="radio" aria-checked="${m.du}">Du</button><button type="button" data-du="0" role="radio" aria-checked="${!m.du}">Sie</button></div></div>
+      <p class="am-gr" id="amGr"></p>
+      <label>Text der Mail<textarea name="text" rows="11" maxlength="4000">${esc(text)}</textarea></label>
+      <button type="button" class="textknopf am-neu" id="amNeu">Text neu vorschlagen</button>
+      <p class="am-h">Darunter stehen in der Mail die Eckdaten des Angebots, der Knopf „Online abschließen“ und das Angebot als PDF im Anhang. Gruß und Unterschrift setzen wir selbst.</p>
+      <p class="msg" id="amMsg" role="alert"></p>
+      <div class="am-k"><button type="button" class="textknopf" id="amAb">Abbrechen</button><button type="button" class="knopf-o" id="amGo">Angebot senden</button></div></form>`;
+    document.body.appendChild(d); const f=d.querySelector('form'), el=n=>f.elements[n], gr=d.querySelector('#amGr');
+    const lesen=()=>{ m.email=el('email').value.trim(); m.vorname=el('vorname').value.trim(); m.nachname=el('nachname').value.trim(); m.anrede=el('anrede').value; text=el('text').value; };
+    const zeigen=()=>{ gr.textContent='So beginnt die Mail: '+amGruss(m); d.querySelectorAll('[data-du]').forEach(b=>b.setAttribute('aria-checked',String((b.dataset.du==='1')===m.du))); };
+    zeigen(); f.addEventListener('input',e=>{ if(e.target.name==='text')eigen=true; lesen(); zeigen(); }); f.addEventListener('change',()=>{ lesen(); zeigen(); });
+    d.querySelectorAll('[data-du]').forEach(b=>b.onclick=()=>{ lesen(); const du=b.dataset.du==='1'; if(du===m.du)return; m.du=du; if(!eigen){ text=amText(m.du); el('text').value=text; } zeigen(); });
+    d.querySelector('#amNeu').onclick=()=>{ lesen(); text=amText(m.du); el('text').value=text; eigen=false; };
+    const zu=()=>{ try{ d.close(); }catch(e){} d.remove(); };
+    d.querySelector('#amAb').onclick=zu; d.addEventListener('cancel',e=>{ e.preventDefault(); zu(); });
+    d.querySelector('#amGo').onclick=()=>{ lesen(); const msg=d.querySelector('#amMsg'), nein=(t,n)=>{ msg.textContent=t; msg.classList.add('err'); if(n)try{ el(n).focus(); }catch(e){} };
+      if(!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(m.email))return nein('Bitte prüf die E-Mail-Adresse.','email');
+      if(m.du&&!m.vorname)return nein('Für „Du“ brauchen wir den Vornamen.','vorname');
+      if(!m.du&&!m.nachname)return nein('Für „Sie“ brauchen wir den Nachnamen.','nachname');
+      if(String(text).trim().length<20)return nein('Bitte schreib noch ein paar Sätze in den Text.','text');
+      S.F.email=m.email; S.F.anrede=m.anrede; S.F.ansprech=[m.vorname,m.nachname].filter(Boolean).join(' ');
+      ['email','anrede','ansprech'].forEach(n=>{ const x=$('#abForm [name='+n+']'); if(x)x.value=S.F[n]; });
+      S.angebotMail={du:m.du,vorname:m.vorname,nachname:m.nachname,anrede:m.anrede,text:String(text).trim().slice(0,4000),eigen}; merken(); zu(); senden('angebot'); };
+    try{ d.showModal(); }catch(e){ d.setAttribute('open',''); } setTimeout(()=>{ try{ el(m.email?'text':'email').focus(); }catch(e){} },50); }
+  function rgWannTxt(c){ return vorab()?'vorab bis '+datum(vorab()):rgSpaeter(c)?'im '+rgMonatJahr():'nach Vertragsschluss'; }
   function rgMonatJahr(){ const t=rgTag(); return PLIB.MONATE[+t.slice(5,7)-1]+' '+t.slice(0,4); }
   // Nach der Unterschrift, aus der Antwort des Servers: „im August 2027“, wenn der Rechnungstag noch vor uns liegt, sonst leer
-  function rgWannR(R){ const m=+(R&&R.rechnung_monat); if(!(m>=1&&m<=12)||!(+R.netto_jahr>0))return ''; const t=PLIB.rechnungTag(m,String(R.beginn||beginn()).slice(0,10));
+  function rgWannR(R){ const m=+(R&&R.rechnung_monat); if(!(m>=1&&m<=12)||!(+R.netto_jahr>0)||R.rechnung_sofort)return ''; const t=PLIB.rechnungTag(m,String(R.beginn||beginn()).slice(0,10));
+    const vb=VB[String(R.beginn||beginn()).slice(0,10)]; if(vb&&vb<t)return 'wie besprochen vorab, spätestens am '+datum(vb)+',';
     return t>iso(new Date())?'im '+PLIB.MONATE[+t.slice(5,7)-1]+' '+t.slice(0,4):''; }
   function klauseln(c){ const keys=PLIB.klauselnFuer(c.positionen,L,{auto:S.auto,saisons:S.saisons,abrechnung_fassung:c.abrechnung_fassung}), e=ende(c), fd=fristDatum(c);
-    const w={zweck:ZWECK_VERTRAG[(S.korb.find(x=>x.key==='spende')||{}).zweck]||'seine Fußballabteilung',beginn:datum(beginn()),ende:e?datum(e):'Ende der Leistung',frist:3,frist_datum:fd?datum(fd):'drei Monate vor Ablauf',branche:(D.deck||{}).branche||'',mail:(D.verein||{}).email||'den Verein',rechnung:PLIB.rechnungSatz(rmonat(),beginn(),iso(new Date())),trikot_abrechnung:hatTrikot(c),kostenfrei:c.netto_gesamt===0,nur_einmalig:c.netto_jahr===0&&c.netto_gesamt>0};
+    const w={zweck:ZWECK_VERTRAG[(S.korb.find(x=>x.key==='spende')||{}).zweck]||'seine Fußballabteilung',beginn:datum(beginn()),ende:e?datum(e):'Ende der Leistung',frist:3,frist_datum:fd?datum(fd):'drei Monate vor Ablauf',branche:(D.deck||{}).branche||'',mail:(D.verein||{}).email||'den Verein',rechnung:PLIB.rechnungSatz(rmonat(),beginn(),iso(new Date()),vorab(),{gesamtBis:c.gesamt?e:null,sofort:sofortAn(c),auto:!!S.auto}),trikot_abrechnung:hatTrikot(c),kostenfrei:c.netto_gesamt===0,nur_einmalig:c.netto_jahr===0&&c.netto_gesamt>0};
     return keys.map(k=>{ const kk=k==='spende'&&(D.verein||{}).gemeinnuetzig===false?'spende_ohne':k, [titel,text]=PLIB.klauselText(kk,w); return {key:kk,titel,text}; }); }
   // Ansprechpartner mit Gesicht: Menschen folgen Menschen, und aus WhatsApp heraus ist eine Mail ein Bruch.
   // Wer zu sehen ist, steht in der Vereinsdatei (Bild, Name, Funktion). Nummer und Mail kommen aus den Vereinsdaten
@@ -1512,9 +1575,10 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
         <button type="button" data-weg="vertrag" class="haupt${S.weg==='vertrag'?' on':''}" aria-pressed="${S.weg==='vertrag'}"><b>Gleich unterschreiben</b><span>Du unterschreibst direkt hier. ${VS()?'Wir unterschreiben gleich mit. Den Vertrag bekommst du per Mail.':'Nach unserer Unterschrift bekommst du den Vertrag per Mail.'}</span></button></div>`;
     const form=(sp||S.weg)?`<form id="abForm" autocomplete="on" onsubmit="return false"><div class="felder">
         ${feldHtml('firma',sp?'Firma oder Name':'Unternehmen','text','organization',{cap:'words'})}${sp?'':'<p class="feld-tipp">Online unterschreiben ist für Unternehmen gedacht. Willst du als Privatperson Partner werden, sprich uns direkt an.</p>'}
-        <div class="feld-name"><label for="fAnsprech">Dein Name</label><span style="display:flex;gap:6px"><select name="anrede" style="width:100px;flex:none" aria-label="Anrede"><option value="">Anrede</option>${['Frau','Herr'].map(a=>`<option${S.F.anrede===a?' selected':''}>${a}</option>`).join('')}</select><input name="ansprech" autocomplete="name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next" maxlength="80" value="${esc(S.F.ansprech||'')}" placeholder="Vor- und Nachname" id="fAnsprech"></span></div>
-        ${feldHtml('email','E-Mail','email','email',{ph:'name@firma.de',im:'email',cap:'off',aus:1,ek:mitAdresse?'next':'done'})}
-        ${mitAdresse?`${feldHtml('telefon','Telefon (freiwillig)','tel','tel',{im:'tel'})}
+        <div class="feld-name"><label for="fAnsprech">${sp?'Dein Name':'Ansprechpartner bei der Firma'}</label><span style="display:flex;gap:6px"><select name="anrede" style="width:100px;flex:none" aria-label="Anrede"><option value="">Anrede</option>${['Frau','Herr'].map(a=>`<option${S.F.anrede===a?' selected':''}>${a}</option>`).join('')}</select><input name="ansprech" autocomplete="name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next" maxlength="80" value="${esc(S.F.ansprech||'')}" placeholder="Vor- und Nachname" id="fAnsprech"></span></div>
+        ${feldHtml('email','E-Mail','email','email',{ph:'name@firma.de',im:'email',cap:'off',aus:1,ek:mitAdresse||!sp?'next':'done'})}
+        ${sp?'':`${feldHtml('telefon','Handynummer (freiwillig)','tel','tel',{im:'tel',ek:mitAdresse?'next':'done'})}<p class="feld-tipp">Für kurze Rückfragen. Den Vertrag können wir euch dann auch per SMS oder WhatsApp schicken.</p>`}
+        ${mitAdresse?`${sp?feldHtml('telefon','Telefon (freiwillig)','tel','tel',{im:'tel'}):''}
         ${feldHtml('strasse','Straße und Hausnummer','text','address-line1',{cap:'words'})}
         <div class="plz-ort">${feldHtml('plz','PLZ','text','postal-code',{im:'numeric',max:5})}${feldHtml('ort','Ort','text','address-level2',{cap:'words',ek:sp?'done':'next'})}</div>
         ${sp?'':feldHtml('ustid','USt-IdNr. (freiwillig)','text','off',{cap:'characters',ek:'done',aus:1})}`:''}</div>
@@ -1536,7 +1600,7 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
   function vormerkenForm(){ const A=$('#abIn'), mn=id=>(M.find(m=>m.id===id)||{}).name||id;
     A.dataset.weg='wl'; A.innerHTML=`<h2 class="g">Vormerken</h2>
       <p class="lead">Wir melden uns, wenn es frei wird. Vorgemerkt hast du: ${esc(S.wl.map(w=>(lk(w.key)||{}).titel+(w.mannschaft?' ('+mn(w.mannschaft)+')':'')).join(', '))}. Damit wir dich erreichen, brauchen wir nur deinen Namen und deine Mail.</p>
-      <form id="abForm" autocomplete="on" onsubmit="return false"><div class="felder">${feldHtml('firma','Firma oder Name','text','organization',{cap:'words'})}${feldHtml('ansprech','Dein Name','text','name',{cap:'words'})}${feldHtml('email','E-Mail','email','email',{ph:'name@firma.de',im:'email',cap:'off',ek:'done',aus:1})}</div>
+      <form id="abForm" autocomplete="on" onsubmit="return false"><div class="felder">${feldHtml('firma','Firma oder Name','text','organization',{cap:'words'})}${feldHtml('ansprech','Ansprechpartner bei der Firma','text','name',{cap:'words'})}${feldHtml('email','E-Mail','email','email',{ph:'name@firma.de',im:'email',cap:'off',ek:'done',aus:1})}</div>
       <p class="ds">Deine Angaben nutzen wir nur, um dich zu benachrichtigen. Mehr dazu unter „Impressum und Datenschutz“ ganz unten.</p></form>
       <button type="button" class="knopf-o" id="abGo" style="margin-top:22px">Vormerken lassen</button><div class="msg" id="abMsg" role="alert"></div>${sprechenHtml()}`;
     const fm=A.querySelector('#abForm'), upd=e=>{ if(e.target.name){ S.F[e.target.name]=e.target.value; merkenSpaeter(); } }; fm.addEventListener('input',upd); fm.addEventListener('change',upd); formTasten(fm);
@@ -1550,7 +1614,7 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
       :`Berechnet wird die ganze Saison ${saisonTxt(D.saison)}. Euer Platz ist ab deiner Unterschrift reserviert.${sicht}${S.angebot?'':' Lieber zur neuen Saison starten? Im Paket unter Laufzeit.'}`; }
   function vertragNeu(){
     const W=$('#abWeiter'); if(!W)return; const sp=nurSpende(), V=D.verein||{}, cAlle=rechnung(), c=sp?cAlle:rechnungVertrag();
-    if(!sp&&S.weg==='angebot'){ if(S.vmodus!=='angebot'){ S.vmodus='angebot'; W.innerHTML=`<button type="button" class="knopf-o" id="abGo" style="margin-top:22px">Angebot an mich senden</button><p class="hinweis">Das unverbindliche Angebot kommt als PDF. Mit dem Link in der Mail kommst du hierher zurück und kannst unterschreiben, solange die Preise gelten.</p>`; W.querySelector('#abGo').onclick=()=>senden('angebot'); } return; }
+    if(!sp&&S.weg==='angebot'){ if(S.vmodus!=='angebot'){ S.vmodus='angebot'; W.innerHTML=TV()?`<button type="button" class="knopf-o" id="abGo" style="margin-top:22px">Angebot an Partner senden</button><p class="hinweis">Im nächsten Schritt prüfst du Empfänger, Ansprache und Text. Erst mit „Angebot senden“ geht die Mail raus.</p>`:`<button type="button" class="knopf-o" id="abGo" style="margin-top:22px">Angebot an mich senden</button><p class="hinweis">Das unverbindliche Angebot kommt als PDF. Mit dem Link in der Mail kommst du hierher zurück und kannst unterschreiben, solange die Preise gelten.</p>`; W.querySelector('#abGo').onclick=()=>TV()?angebotDialog():senden('angebot'); } return; }
     if(!sp&&S.weg!=='vertrag'){ S.vmodus=null; W.innerHTML=''; return; }
     const kl=sp?[]:klauseln(c), e=ende(c), vsig=JSON.stringify([sp,kl.map(k=>k.text),sp?posFuerServer():posOhneSpende(),S.saisons,S.start,S.auto]);
     // Nichts geändert: Unterschrift und Häkchen bleiben, wie sie sind
@@ -1565,7 +1629,7 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
     const folge=['','','Für die zweite Saison kommt im '+MN+' '+t2.slice(0,4)+' eine Rechnung','Für die zweite und dritte Saison kommt jeweils im '+MN+' eine Rechnung','Für die zweite bis vierte Saison kommt jeweils im '+MN+' eine Rechnung','Für die zweite bis fünfte Saison kommt jeweils im '+MN+' eine Rechnung'][Math.min(5,S.saisons)]||'';
     const kurzP=sp?[]:[VS()?'':'Mit deiner Unterschrift macht ihr uns ein verbindliches Angebot. Daran seid ihr vier Wochen gebunden. Meist unterschreiben wir in wenigen Tagen, dann gilt der Vertrag.',c.hat_saison?(S.auto?`Der Vertrag läuft vom ${datum(beginn())} bis zum ${datum(e)}. Danach verlängert er sich um je eine Saison zu ${eur(b1,true)} netto. Kündigen geht bis zum ${fd?datum(fd):'31.03.'}, ${mailG}.`:`Der Vertrag läuft vom ${datum(beginn())} bis zum ${datum(e)} und endet dann von selbst.`):'Einmalige Leistung. Es gibt keine Laufzeit und nichts zu kündigen.',
       mittenSatz(c),
-      R.netto>0&&rgSpaeter(c)?(eineRg(c)?'Die Rechnung':'Die erste Rechnung')+` über ${eur(R.brutto,true)} kommt im ${rgMonatJahr()} per Mail und ist 14 Tage nach Rechnungsdatum zahlbar.`+(eineRg(c)?' Weitere Rechnungen gibt es nicht.':''):R.netto>0?(eineRg(c)?'Die Rechnung':'Die erste Rechnung')+(VS()&&rgSofort()?` über ${eur(R.brutto,true)} kommt gleich per Mail und ist zahlbar bis zum ${datum(faelligAm())}.`:VS()?` über ${eur(R.brutto,true)} schicken wir in den nächsten Tagen per Mail. Zahlbar ist sie 14 Tage nach Rechnungsdatum.`:` über ${eur(R.brutto,true)} kommt mit dem gegengezeichneten Vertrag per Mail und ist 14 Tage nach Rechnungsdatum zahlbar${spaeterBeginn()?', frühestens zum Beginn':''}.`)+(eineRg(c)?' Weitere Rechnungen gibt es nicht.':''):'',
+      R.netto>0&&c.netto_jahr>0&&vorab()?rgW(c)+` über ${eur(R.brutto,true)} kommt wie besprochen vorab, spätestens am ${datum(vorab())}, per Mail und ist 14 Tage nach Rechnungsdatum zahlbar.`+(eineRg(c)?' Weitere Rechnungen gibt es nicht.':''):R.netto>0&&rgSpaeter(c)?rgW(c)+` über ${eur(R.brutto,true)} kommt im ${rgMonatJahr()} per Mail und ist 14 Tage nach Rechnungsdatum zahlbar.`+(eineRg(c)?' Weitere Rechnungen gibt es nicht.':''):R.netto>0?rgW(c)+(VS()&&rgSofort()?` über ${eur(R.brutto,true)} kommt gleich per Mail und ist zahlbar bis zum ${datum(faelligAm())}.`:VS()?` über ${eur(R.brutto,true)} schicken wir in den nächsten Tagen per Mail. Zahlbar ist sie 14 Tage nach Rechnungsdatum.`:` über ${eur(R.brutto,true)} kommt mit dem gegengezeichneten Vertrag per Mail und ist 14 Tage nach Rechnungsdatum zahlbar${spaeterBeginn()&&!S.sofortRg?', frühestens zum Beginn':''}.`)+(eineRg(c)?' Weitere Rechnungen gibt es nicht.':''):'',
       hatTrikot(c)?`Trikots und Ärmel rechnen wir getrennt nach bestätigter Stückzahl ab: ${eur(c.trikot_netto,true)} netto. Ein abweichender Endbetrag braucht eine eigene Vereinbarung.`:'',
       'Bevor etwas mit eurem Logo gedruckt wird, zeigen wir es euch.'].filter(Boolean);
     const kurzHtml=kurzP.length?`<div class="vt-kurz"><b>Das Wichtigste in Kürze</b><ul>${kurzP.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`:'';
@@ -1577,7 +1641,7 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
         ${!sp&&spBetrag?`<div class="sp-x"><span>${spXText(spBetrag)}</span></div>`:''}</div>
       ${kurzHtml}${kl.length?`<div class="vt-kl" aria-label="Vertragsbedingungen"><div class="vt-kl-k"><span>Bedingungen im Klartext</span><button type="button" id="klAlle">Alle aufklappen</button></div>${kl.map((k,i)=>`<details><summary><span class="h4">§ ${i+1} ${esc(k.titel)}</span></summary><p>${esc(k.text)}</p></details>`).join('')}</div>`:''}
       <div class="vt-u">
-        ${sp?'':`${c.netto_jahr>0?`<label class="vt-rm" for="vtRm"><span>Rechnung jeweils im</span><select id="vtRm">${PLIB.MONATE.map((n,i)=>`<option value="${i+1}"${i+1===rmonat()?' selected':''}>${n}</option>`).join('')}</select><small>Vorgabe ist August, kurz nach dem Saisonstart. Passt euch ein anderer Monat besser, wählt ihn hier. Er steht dann so im Vertrag.</small></label>`:''}${R.netto>0?`<p class="vt-brutto">${rgSpaeter(c)?(eineRg(c)?'Die Rechnung im '+rgMonatJahr()+':':'Die erste Rechnung im '+rgMonatJahr()+':'):VS()?(eineRg(c)?'Die Rechnung':'Die erste Rechnung')+':':(eineRg(c)?'Nach unserer Unterschrift stellen wir euch in Rechnung:':'Die erste Rechnung nach unserer Unterschrift:')} ${ust()>0?`${eur(R.netto,true)} netto und ${eur(R.ust,true)} Umsatzsteuer, zusammen <b>${eur(R.brutto,true)}</b>`:`<b>${eur(R.brutto,true)}</b>`}.${c.netto_jahr>0&&S.saisons>1?` ${folge} über ${eur(c.netto_jahr,true)} netto.`:''}${c.netto_jahr>0&&S.auto?(S.saisons>1?` Verlängert sich der Vertrag danach, gilt der Preis ohne Laufzeitvorteil, derzeit ${eur(b1,true)} netto je Saison.`:` Verlängert sich der Vertrag, kommt jeweils im ${MN} eine Rechnung über ${eur(b1,true)} netto.`):''}</p>`:''}`}
+        ${sp?'':`${sofortHtml(c,'vtSofort')}${R.netto>0?`<p class="vt-brutto">${c.netto_jahr>0&&vorab()?rgW(c)+', wie besprochen vorab bis '+datum(vorab())+':':rgSpaeter(c)?rgW(c)+' im '+rgMonatJahr()+':':VS()?rgW(c)+':':(eineRg(c)||c.gesamt?'Nach unserer Unterschrift stellen wir euch in Rechnung:':'Die erste Rechnung nach unserer Unterschrift:')} ${ust()>0?`${eur(R.netto,true)} netto und ${eur(R.ust,true)} Umsatzsteuer, zusammen <b>${eur(R.brutto,true)}</b>`:`<b>${eur(R.brutto,true)}</b>`}.${c.netto_jahr>0&&S.saisons>1&&!c.gesamt?` ${folge} über ${eur(c.netto_jahr,true)} netto.`:''}${c.gesamt?` Das ist der Betrag für alle ${S.saisons} Saisons bis zum ${datum(e)}.`:''}${c.netto_jahr>0&&S.auto?(S.saisons>1?` Verlängert sich der Vertrag danach, gilt der Preis ohne Laufzeitvorteil, derzeit ${eur(b1,true)} netto je Saison.`:` Verlängert sich der Vertrag, kommt jeweils im ${MN} eine Rechnung über ${eur(b1,true)} netto.`):''}</p>`:''}`}
         <button type="button" class="zust" id="zust" role="checkbox" aria-checked="${S.zust}"><span class="hak${S.zust?' on':''}" aria-hidden="true">${S.zust?'✓':''}</span><span id="zustT">${sp?'Ich sage diese Spende zu. Die Zusage ist freiwillig und unverbindlich.':`Ich schließe für ${esc(firma)} ab, darf dafür unterschreiben, habe den Vertrag gelesen und gebe dieses Angebot verbindlich ab.`}</span></button>
         ${!sp&&spBetrag?`<button type="button" class="zust" id="spZust" role="checkbox" aria-checked="${!!S.spZust}"><span class="hak${S.spZust?' on':''}" aria-hidden="true">${S.spZust?'✓':''}</span><span>Zusätzlich sage ich eine Spende über ${eur(spBetrag,true)} für ${esc(ZWECK_PARTNER[(S.korb.find(e=>e.key==='spende')||{}).zweck]||'den Verein')} zu, freiwillig und unverbindlich.</span></button><p class="sp-ohne"${S.spZust?' hidden':''}>Ohne diesen Haken unterschreibst du nur den Vertrag, die Spende lassen wir weg.</p>`:''}
         ${sp?'':`<button type="button" class="zust nenn" id="nennZ" role="checkbox" aria-checked="${S.nenn}"><span class="hak${S.nenn?' on':''}" aria-hidden="true">${S.nenn?'✓':''}</span><span>Ihr dürft öffentlich sagen, dass ${esc(firma)} Partner des SV/BSC Mörlenbach ist, zum Beispiel auf eurer Seite, im Stadionheft und am Platz. Wie wir selbst werben, bleibt unsere Sache.</span></button><p class="sp-ohne nenn-ohne"${S.nenn?' hidden':''}>Ohne diesen Haken nennen wir euch nirgends öffentlich. Am Vertrag ändert das nichts.</p>`}
@@ -1594,7 +1658,7 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
     vertragKopf(); S.sig={p:false,v:false};
     const hak=(id,key)=>{ const b=W.querySelector(id); if(!b)return; b.onclick=()=>{ S[key]=!S[key]; const h=b.querySelector('.hak'); h.classList.toggle('on',S[key]); h.textContent=S[key]?'✓':''; b.setAttribute('aria-checked',String(S[key])); b.removeAttribute('aria-invalid'); if(key==='spZust'){ const o=W.querySelector('.sp-ohne:not(.nenn-ohne)'); if(o)o.hidden=!!S.spZust; } if(key==='nenn'){ const o=W.querySelector('.nenn-ohne'); if(o)o.hidden=!!S.nenn; } tipp(); }; };
     hak('#zust','zust'); hak('#spZust','spZust'); hak('#nennZ','nenn');
-    const rm=W.querySelector('#vtRm'); if(rm)rm.onchange=()=>{ S.rmonat=+rm.value; const a=$('#avRm'); if(a)a.value=String(S.rmonat); merken(); vertragNeu(); };
+    const vs=W.querySelector('#vtSofort'); if(vs)vs.onclick=()=>{ S.sofortRg=!S.sofortRg; tipp(); merken(); vertragNeu(); summeNeu(); };
     const ka=W.querySelector('#klAlle'); if(ka)ka.onclick=()=>{ const ds=[...W.querySelectorAll('.vt-kl details')], auf=!ds.every(d=>d.open); ds.forEach(d=>d.open=auf); ka.textContent=auf?'Alle zuklappen':'Alle aufklappen'; };
     if(!sp){ pad(W.querySelector('#sigP'),'p'); if(VS()){ pad(W.querySelector('#sigV'),'v'); const u1=W.querySelector('#unterz'), u2=W.querySelector('#unterzF'); u1.oninput=e=>{ S.unterzeichner=e.target.value; }; u2.oninput=e=>{ S.funktionV=e.target.value; };
       u1.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); u2.focus(); } }; u2.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); u2.blur(); } }; }
@@ -1617,7 +1681,7 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
   function seite(){ const X=$('#abSeite'); if(!X)return; if(S.ergebnis||!S.korb.length){ X.innerHTML=''; X.hidden=true; return; } X.hidden=false;
     const c=rechnungVertrag(), R=ersteRechnung(c), sp=rechnung().spende, mn=id=>(M.find(m=>m.id===id)||{}).name||id, e=ende(c);
     X.innerHTML=`<h3>Eure Auswahl</h3><ul>${c.positionen.map(p=>`<li><span>${esc(p.titel)}${p.mannschaft?`<small>${esc(mn(p.mannschaft))}</small>`:''}</span><b>${eur(p.summe,true)}</b></li>`).join('')}${sp?`<li><span>Spende<small>getrennt vom Vertrag</small></span><b>${eur(sp,true)}</b></li>`:''}</ul>
-      ${c.hat_saison?`<p>Laufzeit ${datum(beginn())} bis ${datum(e)}${S.auto?', verlängert sich':''}</p>`:''}${R.netto>0?`<p class="s"><span>${eineRg(c)?'Rechnungsbetrag':'Erste Rechnung'}, netto</span><b>${eur(R.netto,true)}</b>${ust()>0?`<small>Mit Umsatzsteuer ${eur(R.brutto,true)}. Die ${eur(R.ust,true)} Umsatzsteuer könnt ihr in der Regel als Vorsteuer abziehen.</small>`:''}</p>`:''}
+      ${c.hat_saison?`<p>Laufzeit ${datum(beginn())} bis ${datum(e)}${S.auto?', verlängert sich':''}</p>`:''}${R.netto>0?`<p class="s"><span>${rgLabel(c)}, netto</span><b>${eur(R.netto,true)}</b>${ust()>0?`<small>Mit Umsatzsteuer ${eur(R.brutto,true)}. Die ${eur(R.ust,true)} Umsatzsteuer könnt ihr in der Regel als Vorsteuer abziehen.</small>`:''}</p>`:''}
       <button type="button" class="textknopf" data-zu="baukasten">Auswahl ändern</button>`; }
   function spXText(b){ const g=(D.verein||{}).gemeinnuetzig; return `Dazu sagst du uns eine Spende über ${eur(b,true)} zu. Die Spende gehört nicht zu diesem Vertrag, ist freiwillig und unverbindlich und bekommt eine eigene Bestätigung.${g===true?' Die Zuwendungsbestätigung schicken wir, sobald der Betrag da ist.':g===false?' Eine Zuwendungsbestätigung können wir dafür nicht ausstellen.':''}`; }
   function vertragKopf(){ const el=$('#vtKopf'); if(!el)return; const V=D.verein||{}, F=S.F;
@@ -1719,6 +1783,7 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
         S.idemJetzt={art,idem:idemX,hash:offen?offen.hash:hash};
         const body={art,abrechnung_fassung:c.abrechnung_fassung,positionen:pos,saisons:S.saisons,beginn:beginn(),auto_verlaengerung:S.auto,idem:idemX,klauseln:art==='vertrag'?klauseln(c):[],angebot_nr:art==='vertrag'&&S.angebot?S.angebot.nr:undefined,konditionen_id:S.angebot?.konditionen_id||S.konditionen?.id||undefined,
           partner:Object.assign({},partner,art==='vertrag'?{befugt:true,unterschrift_art:pads.p&&pads.p.name?'getippt':'gezeichnet'}:{}),zustimmung:art!=='angebot'&&S.zust,interessen:[...S.herz],ziele:[...S.ziele],fragebogen:{budget:S.budget||null,quelle:'praesentation'},warteliste:S.wl};
+        if(art==='angebot'&&TV()&&S.angebotMail)body.angebot_mail=S.angebotMail;   // 0.99.213: Text, Ansprache und Name aus dem Fenster „Angebot an Partner“
         if(art==='vertrag'&&SIGN)body.abzeichnen=sfListe();
         if(art==='vertrag'){ body.unterschrift_partner=padPng('p'); if(VS()){ body.unterschrift_verein=padPng('v'); body.unterzeichner=String(S.unterzeichner).trim(); body.unterzeichner_funktion=String(S.funktionV).trim(); } }
         r=demo()?await probeErgebnis(art,c):SIGN&&art==='vertrag'?await rpc('partner_sign_abschluss',{p_token:SIGN,p:body},30000):await rpc('partner_praesi_abschluss',{p_code:code,p:body},30000);
@@ -1925,7 +1990,7 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
     const standardOffen=(R.positionen||[]).some(p=>p.key!=='spende'&&(!hatTrikotR||!CA_KEYS.includes(p.key))&&+p.summe>0);
     const keineRg=!rg&&standardOffen;
     // Eine Saison ohne Verlängerung oder nur Einmaliges: genau eine Rechnung
-    const eRg=R.saisons!=null?(!(+R.netto_jahr>0)||(+R.saisons===1&&!R.auto_verlaengerung)):eineRg(rechnungVertrag()), rgW=eRg?'die Rechnung':'die erste Rechnung';
+    const eRg=R.saisons!=null?(!(+R.netto_jahr>0)||(!R.auto_verlaengerung&&(+R.saisons===1||!!R.gesamt_bis))):eineRg(rechnungVertrag()), rgW=eRg?'die Rechnung':'die erste Rechnung';
     const wer=String(V.vertreter||'').trim(), teamN=spende?[]:[...new Set((R.positionen||[]).filter(p=>p.mannschaft).map(p=>(M.find(m=>m.id===p.mannschaft)||{}).name||p.mannschaft))];
     const weg=spende?[['Zusage per Mail','Die Spendenzusage kommt gleich per Mail.'+(V.gemeinnuetzig===true?' Die Zuwendungsbestätigung folgt, sobald der Betrag da ist.':'')],['Wir sagen es weiter','Kinder und Trainer erfahren, wer ihnen geholfen hat. Willst du lieber nicht genannt werden, schreib uns kurz.'],['Am Platz','Schau gern bei einem Heimspiel oder samstags bei der Jugend vorbei.']]
       :[[fe?(gegen&&!heuteU?'Der Vertrag ist fest':'Kopie per Mail'):'Gegenzeichnung',(fe?esc(gegen&&!heuteU?'Der Vertrag ist von beiden Seiten unterschrieben. Die Fassung mit beiden Unterschriften haben wir dir per Mail geschickt. ':'Der Vertrag mit beiden Unterschriften'+(rg?' und '+rgW+' kommen':' kommt')+' per Mail.'+(rg?' ':' '+rechnungsAusblick(R)+' ')):esc('Wir unterschreiben für den Verein, meist in wenigen Tagen. Ohne unsere Unterschrift nach vier Wochen seid ihr nicht mehr gebunden.')).trim(),1],

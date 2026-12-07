@@ -2354,7 +2354,9 @@ PLIB.rechnen=function(pos,leistungen,saisons,opt){
   return {positionen:aus,saisons:s,rabatt:saisonPos&&!mitRab?0:rab,hat_saison:saisonPos>0,abrechnung_fassung:fassung,
     netto_jahr:Math.round(jahr*100)/100,einmalig:Math.round(einmal*100)/100,spende:Math.round(spende*100)/100,
     trikot_netto:Math.round(trikot*100)/100,standard_einmalig:Math.round((einmal-trikot)*100)/100,
-    netto_gesamt:Math.round((jahr*s+einmal)*100)/100,erste_rechnung:Math.round((jahr+einmal-trikot)*100)/100};
+    netto_gesamt:Math.round((jahr*s+einmal)*100)/100,gesamt:!!(opt&&opt.gesamt)&&s>=2&&jahr>0,
+    // 0.99.213: mehrere Saisons kommen in einer Rechnung (opt.gesamt), sonst die erste Saison
+    erste_rechnung:Math.round(((opt&&opt.gesamt&&s>=2&&jahr>0?jahr*s:jahr)+einmal-trikot)*100)/100};
 };
 
 // ---------- Rechnungsmonat (seit 0.99.81) ----------
@@ -2365,7 +2367,14 @@ PLIB.MONATE=['Januar','Februar','März','April','Mai','Juni','Juli','August','Se
 PLIB.RECHNUNG_MONAT=8;
 PLIB.rechnungTag=function(monat,beginn){ const b=String(beginn||'').slice(0,10), j=+b.slice(0,4), m=+b.slice(5,7), sj=m>=7?j:j-1, ab=((+monat||PLIB.RECHNUNG_MONAT)+5)%12, mi=6+ab;
   return (sj+Math.floor(mi/12))+'-'+String(mi%12+1).padStart(2,'0')+'-01'; };
-PLIB.rechnungSatz=function(monat,beginn,heute){ const n=PLIB.MONATE[(+monat||PLIB.RECHNUNG_MONAT)-1], t=PLIB.rechnungTag(monat,beginn);
+PLIB.rechnungSatz=function(monat,beginn,heute,vorab,o){ const n=PLIB.MONATE[(+monat||PLIB.RECHNUNG_MONAT)-1], t=PLIB.rechnungTag(monat,beginn);
+  // 0.99.213: eine Rechnung über alle Saisons (o.gesamtBis = Ende der festen Laufzeit) und Rechnung sofort auf Wunsch (o.sofort).
+  // Gleich wie private.partner_rechnung_satz2 (289_rechnung_gesamt.sql), Wort für Wort.
+  if(o&&(o.gesamtBis||o.sofort)){ const de=d=>String(d).slice(8,10)+'.'+String(d).slice(5,7)+'.'+String(d).slice(0,4);
+    if(o.gesamtBis)return 'Der Verein stellt eine einzige Rechnung über alle Saisons bis zum '+de(o.gesamtBis)+'. '+(o.sofort?'Auf Wunsch des Partners stellt er sie sofort, sobald der Vertrag geschlossen ist.':t>String(heute||'').slice(0,10)?'Sie kommt im '+n+' '+t.slice(0,4)+', frühestens aber, sobald der Vertrag geschlossen ist.':'Er stellt sie, sobald der Vertrag geschlossen ist, weil die Saison schon läuft.')+(o.auto?' Verlängert sich der Vertrag, stellt er die Rechnung für jede weitere Saison jeweils im '+n+'.':'');
+    return 'Die Rechnung für die erste Saison stellt der Verein auf Wunsch des Partners sofort, sobald der Vertrag geschlossen ist. Für jede weitere Saison stellt er sie jeweils im '+n+'.'; }
+  // 0.99.212: erste Rechnung vorab auf Wunsch des Partners (gleich wie private.partner_rechnung_satz_vorab)
+  if(/^\d{4}-\d\d-\d\d$/.test(String(vorab||''))&&String(vorab)<t){ const v=String(vorab); return 'Die Rechnung für die erste Saison stellt der Verein auf Wunsch des Partners schon vorab, spätestens am '+v.slice(8,10)+'.'+v.slice(5,7)+'.'+v.slice(0,4)+'. Für jede weitere Saison stellt er sie jeweils im '+n+'.'; }
   return 'Der Verein stellt die Rechnung für jede Saison jeweils im '+n+'. '+(t>String(heute||'').slice(0,10)?'Die erste Rechnung kommt im '+n+' '+t.slice(0,4)+', frühestens aber, sobald der Vertrag geschlossen ist.':'Die erste Rechnung stellt er, sobald der Vertrag geschlossen ist, weil die Saison schon läuft.'); };
 
 // ---------- Vertragsbausteine ----------
