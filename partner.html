@@ -588,6 +588,17 @@ h3{font-family:var(--c);font-weight:700;font-size:22px;line-height:1.15;color:va
 .vt-kurz ul{margin:8px 0 0;padding-left:18px;font-size:15px;line-height:1.5;color:var(--ink);}
 .vt-kurz li+li{margin-top:4px;}
 .vt-kl{margin:16px 22px 0;border-top:1px solid var(--linie);}
+/* 0.99.218: Vertrag vorab prüfen im Termin */
+.ang-vt{margin-top:18px;background:#fff;color:var(--ink);border:1px solid var(--linie);border-radius:var(--r);padding:0 14px;}
+.ang-vt>summary{cursor:pointer;list-style:none;padding:14px 0;font-weight:700;font-size:16px;min-height:44px;box-sizing:border-box;}
+.ang-vt>summary::-webkit-details-marker{display:none}
+.ang-vt>summary:after{content:"+";margin-left:8px;font-weight:700;}
+.ang-vt[open]>summary:after{content:"\2212";}
+.ang-vt>.hinweis{margin:0 0 10px;color:var(--ink2);}
+.ang-vt-v{margin:0 0 14px;border-top-width:2px;}
+.ang-vt-v .vt-tab{margin:0 12px;border-top:0;}
+.ang-vt-v .vt-tab div span:last-child{white-space:normal;text-align:right;}
+.ang-vt-v .vt-kl{margin:8px 12px 0;}
 .vt-kl-k{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding:10px 0 4px;font-size:14px;font-weight:700;color:var(--grau);}
 .vt-kl-k button{margin-left:auto;border:0;background:none;color:var(--navy);font-weight:600;font-size:14px;min-height:44px;cursor:pointer;white-space:nowrap;text-decoration:underline;text-underline-offset:3px;}
 .vt-kl details{border-bottom:1px solid var(--linie);}
@@ -1041,9 +1052,9 @@ html.sg-zu{overflow:hidden;}
   mo.observe(app,{childList:true});
 })();
 </script>
-<script>window.PD_CFG={"url": "https://lvaukuzgcwgqipxwzabo.supabase.co", "anon": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx2YXVrdXpnY3dncWlweHd6YWJvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAxNTYwMTcsImV4cCI6MjEwNTczMjAxN30.jYZF8q8-SyCaWykM0wwcK58EzfTbO2VASKz1NIv1xbo", "build": "beta-0.99.217", "kontakt": {"personen": [{"name": "Sven Schill", "funktion": "Partnerschaften", "bild": "partner/ansprech-sven.jpg"}, {"name": "Tobias J\u00e4ger", "funktion": "Partnerschaften", "bild": "partner/ansprech-tobias.jpg"}, {"name": "Albert Klee", "funktion": "Abteilungsleitung Fu\u00dfball", "bild": "partner/ansprech-albert.jpg"}], "telefon": "06209 5290", "mail": "fussball@sv-moerlenbach.de"}, "wirkung": [{"titel": "Trainingsb\u00e4lle f\u00fcr die Jugend", "eins": "Trainingsball f\u00fcr die Jugend", "preis": 28}, {"titel": "Trikots\u00e4tze f\u00fcr eine Jugendmannschaft", "eins": "Trikotsatz f\u00fcr eine Jugendmannschaft", "preis": 450}, {"titel": "Jahresbeitr\u00e4ge eines Kindes", "eins": "Jahresbeitrag eines Kindes", "preis": 72}]};</script>
-<script src="partner-lib.js?v=beta-0.99.217"></script>
-<script src="partner-teilen.js?v=beta-0.99.217"></script><script src="partner.js?v=beta-0.99.217"></script>
+<script>window.PD_CFG={"url": "https://lvaukuzgcwgqipxwzabo.supabase.co", "anon": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx2YXVrdXpnY3dncWlweHd6YWJvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAxNTYwMTcsImV4cCI6MjEwNTczMjAxN30.jYZF8q8-SyCaWykM0wwcK58EzfTbO2VASKz1NIv1xbo", "build": "beta-0.99.218", "kontakt": {"personen": [{"name": "Sven Schill", "funktion": "Partnerschaften", "bild": "partner/ansprech-sven.jpg"}, {"name": "Tobias J\u00e4ger", "funktion": "Partnerschaften", "bild": "partner/ansprech-tobias.jpg"}, {"name": "Albert Klee", "funktion": "Abteilungsleitung Fu\u00dfball", "bild": "partner/ansprech-albert.jpg"}], "telefon": "06209 5290", "mail": "fussball@sv-moerlenbach.de"}, "wirkung": [{"titel": "Trainingsb\u00e4lle f\u00fcr die Jugend", "eins": "Trainingsball f\u00fcr die Jugend", "preis": 28}, {"titel": "Trikots\u00e4tze f\u00fcr eine Jugendmannschaft", "eins": "Trikotsatz f\u00fcr eine Jugendmannschaft", "preis": 450}, {"titel": "Jahresbeitr\u00e4ge eines Kindes", "eins": "Jahresbeitrag eines Kindes", "preis": 72}]};</script>
+<script src="partner-lib.js?v=beta-0.99.218"></script>
+<script src="partner-teilen.js?v=beta-0.99.218"></script><script src="partner.js?v=beta-0.99.218"></script>
 <script>(function(){ try{
   var q=new URLSearchParams(location.search), hp=new URLSearchParams(location.hash.slice(1));
   var code=(hp.get('d')||'').toLowerCase(), key='reise-'+code, st=null;

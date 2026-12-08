@@ -208,7 +208,7 @@
       const korb0=A0.positionen.filter(p=>p.key!=='spende'&&lk(p.key)).map(p=>{ const l=lk(p.key), ein=p.einzel!=null?+p.einzel:null;
         return {id:++uid,key:p.key,mannschaft:p.mannschaft||null,menge:+p.menge||1,preis:l.preis==null||(ein!=null&&ein!==+l.preis)?ein:null,text:p.text||'',naechste:false,ang:true,fest:!!p.fest,nachlass:+p.nachlass||0,basis:p.basis,zusatzpaket:!!p.zusatzpaket}; });
       const ab0=String(A0.beginn||'').slice(0,10);
-      if(korb0.length){ const sp0=S.korb.filter(e=>e.key==='spende'); S.korb=korb0.concat(sp0); S.saisons=+A0.saisons>=1&&+A0.saisons<=5?+A0.saisons:1; S.auto=!!A0.auto; S.autoWahl=true; S.start=startArt(ab0>iso(new Date())?ab0:iso(new Date())); S.startWahl=true; S.weg='vertrag';
+      if(korb0.length){ const sp0=S.korb.filter(e=>e.key==='spende'); S.korb=korb0.concat(sp0); S.saisons=+A0.saisons>=1&&+A0.saisons<=5?+A0.saisons:1; S.auto=!!A0.auto; S.autoWahl=true; S.start=startArt(ab0>iso(new Date())?ab0:iso(new Date())); S.startWahl=true; S.weg='vertrag'; S.sofortRg=!!A0.sofort;
         S.angebot={nr:A0.nr,beginn:ab0,abrechnung_fassung:+A0.abrechnung_fassung||0,konditionen_id:A0.konditionen_id||null}; S.angebot.sig=angebotSig(); S.trotz=true; ausAngebot=A0; } }
     if(!S.angebot&&!S.ergebnis&&D.konditionen){
       const alt=(()=>{ try{return JSON.parse(ablage()?.getItem(SKEY)||'null');}catch(e){return null;} })();
@@ -1612,9 +1612,19 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
     const sicht=bande?' Die Bande hängt nach eurer Freigabe und dem Druck.':logo?' Das Logo erscheint nach eurer Freigabe.':'';
     return S.saisons>1?`Die erste Saison wird ganz berechnet. Euer Platz ist ab deiner Unterschrift reserviert.${sicht}`
       :`Berechnet wird die ganze Saison ${saisonTxt(D.saison)}. Euer Platz ist ab deiner Unterschrift reserviert.${sicht}${S.angebot?'':' Lieber zur neuen Saison starten? Im Paket unter Laufzeit.'}`; }
+  // 0.99.218 (Sven): Im Termin den Vertrag vor dem Versand prüfen, genau so, wie ihn die Firma mit dem Link sieht (Laufzeit, Rechnung, Bedingungen)
+  function angebotVorschau(W,c){ let P=W.querySelector('#angVt'); if(!P){ P=document.createElement('details'); P.id='angVt'; P.className='ang-vt'; W.appendChild(P); }
+    const offen=P.open, e=ende(c), kl=klauseln(c);
+    P.innerHTML=`<summary>Vertrag vorab prüfen</summary><p class="hinweis">So steht es im Vertrag, den die Firma mit dem Link unterschreibt.</p>
+      <div class="vertrag ang-vt-v"><div class="vt-tab"><div class="s"><span>Laufzeit</span><span>${c.hat_saison&&e?`${datum(beginn())} bis ${datum(e)}${S.auto?', verlängert sich automatisch':''}`:'Einmalige Leistungen'}</span></div>
+      ${c.netto_jahr>0?`<div class="s"><span>Rechnung</span><span id="angVtRg">${esc(c.gesamt||eineRg(c)?'Eine Rechnung, sie kommt '+rgWannTxt(c):'Die erste Rechnung kommt '+rgWannTxt(c))}</span></div>`:''}
+      <div class="s"><span>Gesamt netto</span><span>${eur(c.netto_gesamt,true)}</span></div></div>
+      ${kl.length?`<div class="vt-kl" aria-label="Vertragsbedingungen">${kl.map((k,i)=>`<details><summary><span class="h4">§ ${i+1} ${esc(k.titel)}</span></summary><p>${esc(k.text)}</p></details>`).join('')}</div>`:''}</div>`;
+    P.open=offen; }
   function vertragNeu(){
     const W=$('#abWeiter'); if(!W)return; const sp=nurSpende(), V=D.verein||{}, cAlle=rechnung(), c=sp?cAlle:rechnungVertrag();
-    if(!sp&&S.weg==='angebot'){ if(S.vmodus!=='angebot'){ S.vmodus='angebot'; W.innerHTML=TV()?`<button type="button" class="knopf-o" id="abGo" style="margin-top:22px">Angebot an Partner senden</button><p class="hinweis">Im nächsten Schritt prüfst du Empfänger, Ansprache und Text. Erst mit „Angebot senden“ geht die Mail raus. Die Plätze im Angebot sind dann 14 Tage für die Firma reserviert.</p>`:`<button type="button" class="knopf-o" id="abGo" style="margin-top:22px">Angebot an mich senden</button><p class="hinweis">Das unverbindliche Angebot kommt als PDF. Mit dem Link in der Mail kommst du hierher zurück und kannst unterschreiben, solange die Preise gelten.</p>`; W.querySelector('#abGo').onclick=()=>TV()?angebotDialog():senden('angebot'); } return; }
+    if(!sp&&S.weg==='angebot'){ if(S.vmodus!=='angebot'){ S.vmodus='angebot'; W.innerHTML=TV()?`<button type="button" class="knopf-o" id="abGo" style="margin-top:22px">Angebot an Partner senden</button><p class="hinweis">Im nächsten Schritt prüfst du Empfänger, Ansprache und Text. Erst mit „Angebot senden“ geht die Mail raus. Die Plätze im Angebot sind dann 14 Tage für die Firma reserviert.</p>`:`<button type="button" class="knopf-o" id="abGo" style="margin-top:22px">Angebot an mich senden</button><p class="hinweis">Das unverbindliche Angebot kommt als PDF. Mit dem Link in der Mail kommst du hierher zurück und kannst unterschreiben, solange die Preise gelten.</p>`; W.querySelector('#abGo').onclick=()=>TV()?angebotDialog():senden('angebot'); }
+      if(TV())angebotVorschau(W,c); return; }
     if(!sp&&S.weg!=='vertrag'){ S.vmodus=null; W.innerHTML=''; return; }
     const kl=sp?[]:klauseln(c), e=ende(c), vsig=JSON.stringify([sp,kl.map(k=>k.text),sp?posFuerServer():posOhneSpende(),S.saisons,S.start,S.auto]);
     // Nichts geändert: Unterschrift und Häkchen bleiben, wie sie sind
@@ -1784,6 +1794,7 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
         const body={art,abrechnung_fassung:c.abrechnung_fassung,positionen:pos,saisons:S.saisons,beginn:beginn(),auto_verlaengerung:S.auto,idem:idemX,klauseln:art==='vertrag'?klauseln(c):[],angebot_nr:art==='vertrag'&&S.angebot?S.angebot.nr:undefined,konditionen_id:S.angebot?.konditionen_id||S.konditionen?.id||undefined,
           partner:Object.assign({},partner,art==='vertrag'?{befugt:true,unterschrift_art:pads.p&&pads.p.name?'getippt':'gezeichnet'}:{}),zustimmung:art!=='angebot'&&S.zust,interessen:[...S.herz],ziele:[...S.ziele],fragebogen:{budget:S.budget||null,quelle:'praesentation'},warteliste:S.wl};
         if(art==='angebot'&&TV()&&S.angebotMail)body.angebot_mail=S.angebotMail;   // 0.99.213: Text, Ansprache und Name aus dem Fenster „Angebot an Partner“
+        if(art==='angebot')body.rechnung_sofort=sofortAn(c);   // 0.99.218: „Rechnung sofort“ gehört zum Angebot, nicht nur zum Gerät (Sven, Fierek)
         if(art==='vertrag'&&SIGN)body.abzeichnen=sfListe();
         if(art==='vertrag'){ body.unterschrift_partner=padPng('p'); if(VS()){ body.unterschrift_verein=padPng('v'); body.unterzeichner=String(S.unterzeichner).trim(); body.unterzeichner_funktion=String(S.funktionV).trim(); } }
         r=demo()?await probeErgebnis(art,c):SIGN&&art==='vertrag'?await rpc('partner_sign_abschluss',{p_token:SIGN,p:body},30000):await rpc('partner_praesi_abschluss',{p_code:code,p:body},30000);
