@@ -1058,7 +1058,7 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
       if(l&&(l.art==='spende'||l.art==='sonstiges'||l.preis==null))o.preis=e.preis; else if((TV()||e.ang)&&e.preis!=null&&e.preis!=='')o.preis=+e.preis;
       if((e.ang||e.kond)&&e.preis!=null){o.preis=+e.preis; if(e.fest)o.fest=true; if(e.nachlass!=null)o.nachlass=+e.nachlass; if(e.basis!=null)o.basis=+e.basis; if(e.zusatzpaket)o.zusatzpaket=true;}
       if(e.text)o.text=e.text; if(e.zweck)o.zweck=e.zweck; return o; }); }
-  function abrechnungFassung(){ if(fertig())return +S.ergebnis.abrechnung_fassung||0; return S.angebot?(+S.angebot.abrechnung_fassung||0):S.korb.some(e=>CA_KEYS.includes(e.key))?1:0; }
+  function abrechnungFassung(){ if(fertig())return +S.ergebnis.abrechnung_fassung||0; if(S.korb.some(e=>CA_KEYS.includes(e.key)))return 1; return S.angebot?(+S.angebot.abrechnung_fassung||0):0; }
   const rechenOpt=()=>({abrechnung_fassung:abrechnungFassung(),gesamt:gesamtRg()});
   // 0.99.213 (Albert, 07.12.2026): Wer zwei oder drei Saisons bucht, bekommt eine Rechnung über alles. Nicht bei einer Vorab-Zusage (die erste Saison ist dann schon berechnet).
   function gesamtRg(){ return S.saisons>=2&&!vorab(); }
