@@ -321,7 +321,7 @@
   function paketfassungSenden(){
     if(D?.paketfassung!==2)return;
     const leistungen=(D.leistungen||[]).filter(l=>Array.isArray(l.punkte));
-    $('#reiseRahmen')?.contentWindow?.postMessage({reise:'paketfassung',fassung:2,leistungen,hauptpartner:D.hauptpartner},location.origin);
+    $('#reiseRahmen')?.contentWindow?.postMessage({reise:'paketfassung',fassung:2,leistungen,hauptpartner:D.hauptpartner,exklusiv:!!D.exklusiv_vergeben},location.origin);
     heimspielStandSenden();
   }
   // 0.99.169: Das Schwarze Brett der Präsentation zeigt alle Bausteine aus dem Katalog, mit Preis, freien Plätzen und freien Mannschaften.
@@ -958,8 +958,13 @@ ${projektHtml(P)}<section class="sec" id="verein"><div class="ww">
     return `<button type="button" class="${cls}" data-add="${l.key}" data-m="${m}" data-wie="dazu" aria-pressed="false" aria-label="${t} ${wort[2]}">${wort[0]}</button>`; }
   // Seit 0.99.82: Widmung am Paket (wofür der Beitrag dieser Firma gedacht ist). Sie steht an der Präsentation und kommt beim Abschluss vom Server in den Vertrag.
   function widmung(){ const P=((D||{}).deck||{}).passung||{}, t=String(P.widmung||'').trim(); return t?{titel:t,text:String(P.widmung_text||'').trim()}:null; }
-  function paketKarte(l,emp){ const f=frei(l,null), drin=imKorb(l.key,null), st=standText(l,f,null), istE=emp&&emp.key===l.key, wd=widmung(), zeigW=wd&&(istE||(!emp&&drin));
-    const marke=st?`<span class="max ${st[0]}">${esc(st[1])}</span>`:l.plaetze>1?`<span class="max">Höchstens ${l.plaetze} Partner</span>`:'';
+  // 0.99.233 (Albert, 09.12.2026): „Im Partnerflow auch 5/8 besetzt anzeigen.“ Pakete mit wenigen Plätzen (1896: acht) zeigen,
+  // wie viele schon vergeben sind, als Text und als Reihe kleiner Felder. Gezählt wird wie bei „frei“ (eigenes Angebot zählt nicht mit).
+  function besetzt(l,f){ if(!l||l.art!=='paket'||!(l.plaetze>1&&l.plaetze<=12)||f==null||f<=0||f>=l.plaetze)return null; if(l.key==='p1896'&&D.exklusiv_vergeben)return null;
+    return {v:l.plaetze-f,n:l.plaetze,f}; }
+  function besetztHtml(b){ return `<span class="pk-bes" role="img" aria-label="${b.v} von ${b.n} Plätzen vergeben">${Array.from({length:b.n},(_,i)=>`<i${i<b.v?' class="v"':''}></i>`).join('')}</span><span class="max${b.f<=2?' eng':''}">${b.v} von ${b.n} vergeben${b.f===1?', nur noch einer frei':''}</span>`; }
+  function paketKarte(l,emp){ const f=frei(l,null), drin=imKorb(l.key,null), st=standText(l,f,null), istE=emp&&emp.key===l.key, wd=widmung(), zeigW=wd&&(istE||(!emp&&drin)), bes=besetzt(l,f);
+    const marke=bes?besetztHtml(bes):st?`<span class="max ${st[0]}">${esc(st[1])}</span>`:l.plaetze>1?`<span class="max">Höchstens ${l.plaetze} Partner</span>`:'';
     const tag=istE?`<span class="pk-tag">${l.key==='p1896'?'Ankerpartner · ':''}${emp.aus==='antw'?'Passt zu euch':'Unsere Empfehlung'}</span>`:l.key==='p1896'?'<span class="pk-tag">Ankerpartner</span>':'';
     const punkte=l.punkte||(String(l.text||'').match(/[^.]+\.?/g)||[]).map(s=>s.trim()).filter(Boolean);
     const orange=istE&&!hatPaket()&&f!==0;

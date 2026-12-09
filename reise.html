@@ -296,6 +296,9 @@ html.bereit .foto-karte{opacity:1}
 .w-hilfe{margin:12px 0 0;font-size:13px;line-height:1.5;color:var(--kreide)}
 .stf em{font:800 21px/1 var(--d);font-style:normal;grid-column:2;grid-row:1/3;text-align:right;white-space:nowrap;opacity:.72;transition:.3s}
 .stf em small{display:block;font:600 13px/1.2 var(--t);margin-top:3px}
+.stf .stf-bes{grid-column:1;display:flex;align-items:center;gap:8px;margin-top:6px;font:700 12px/1.2 var(--t);letter-spacing:.06em;text-transform:uppercase;color:var(--gold)}
+.stf .stf-bes span{display:flex;gap:3px}.stf .stf-bes i{width:11px;height:7px;border:1.5px solid currentColor;border-radius:1px}.stf .stf-bes i.v{background:currentColor}
+.stf[aria-pressed="true"] .stf-bes{color:inherit}
 .stf.s3{--e:3}.stf.s2{--e:2}.stf.s1{--e:1}.stf.s0{--e:0}.stf.sk{--e:0;background:none;border-top-style:dashed}
 .stf.s3 b,.stf.s3 em{color:var(--gold)}
 .stf[aria-pressed="true"]{background:var(--or);color:#14080a}
@@ -1590,7 +1593,7 @@ window.REISE_TRIKOT=(()=>{
     if(art!=='anzug')benoetigt.push(['TRIKOT3D','trikot3d.js']);
     for(const [name,datei] of benoetigt){
       if(vorhanden(name))continue;
-      if(!module.has(name))module.set(name,new Promise((ok,nein)=>{ const s=document.createElement('script'); s.src=datei+'?v=beta-0.99.232';
+      if(!module.has(name))module.set(name,new Promise((ok,nein)=>{ const s=document.createElement('script'); s.src=datei+'?v=beta-0.99.233';
         s.onload=()=>vorhanden(name)?ok():nein(new Error('Vorschaumodul fehlt')); s.onerror=()=>nein(new Error('Vorschaumodul nicht erreichbar'));
         document.head.appendChild(s); }).catch(e=>{module.delete(name);throw e;}));
       await module.get(name);
@@ -2446,12 +2449,23 @@ pakettexte(PAKETSTAND);
 INFO.sotd.d.push(inDerHalbzeit);
 
 // Die gewählte Fassung kommt ausschließlich vom Deck. Alte Einladungen behalten ihren Flyer.
+// 0.99.233 (Albert, 09.12.2026): „Im Partnerflow auch 5/8 besetzt anzeigen.“ Auf „Einer von acht“ steht, wie viele der acht Plätze
+// schon vergeben sind. Ist die Branche schon vergeben oder ist nichts belegt, steht dort nichts.
+function besetztZeigen(l,exklusiv){
+  const b=document.querySelector('.stf.s3');if(!b)return;b.querySelector('.stf-bes')?.remove();
+  const n=Number(l?.plaetze),f=Number(l?.frei_naechste??l?.frei);
+  if(exklusiv||!Number.isInteger(n)||n<2||n>12||!Number.isInteger(f)||f<=0||f>=n)return;
+  const s=document.createElement('small');s.className='stf-bes';s.setAttribute('aria-label',(n-f)+' von '+n+' Plätzen vergeben');
+  s.innerHTML='<span aria-hidden="true">'+Array.from({length:n},(_,i)=>'<i'+(i<n-f?' class="v"':'')+'></i>').join('')+'</span>'+(n-f)+' von '+n+' vergeben';
+  b.appendChild(s);
+}
 function paketfassungUebernehmen(daten){
   if(daten.fassung!==2||paketfassung===2||!Array.isArray(daten.leistungen))return;
   const katalog=Object.fromEntries(daten.leistungen.map(l=>[l.key,l]));
   if(!ST.every(key=>Array.isArray(katalog[key]?.punkte)&&katalog[key].punkte.length))return;
   paketfassung=2;
   pakettexte(katalog);
+  besetztZeigen(katalog.p1896,daten.exklusiv===true);
   EX.bande_erste.nur=['club','premium','p1896'];
   for(const key of ['sotd','bande_erste']){
     const l=katalog[key];if(!l)continue;
