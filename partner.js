@@ -364,6 +364,16 @@
   function dabeiArt(){ if(fertig())return S.ergebnis.art; return D&&D.abschluss&&!T?D.abschluss.art:null; }
   function dabeiFest(){ return fertig()?fest(S.ergebnis):!!(D&&D.abschluss&&fest(D.abschluss)); }
   // Einstieg: vor der Unterschrift der Satz aus dem Termin oder unser Satz, danach, wo alles steht
+  // 0.99.224: Sonderprojekt eines Partners (Albert, 09.12.2026, Immolino: die Wand an der Schulstraße 2 als Wandbild). Steht nur in passung.projekt
+  // dieser einen Präsentation: Bild (nur data:-Bild oder eigene Datei unter partner/), Kicker, Titel, Text, Punkte, Hinweis. Alles mit esc, nie als HTML.
+  function projektBild(u){ u=String(u||''); return /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/.test(u)||/^partner\/[a-z0-9-]+\.(webp|jpg|png)$/.test(u)?u:''; }
+  function projektHtml(P){ const j=P&&P.projekt; if(!j||typeof j!=='object'||!j.titel)return ''; const bild=projektBild(j.bild), pk=Array.isArray(j.punkte)?j.punkte.filter(x=>typeof x==='string'&&x.trim()).slice(0,8):[];
+    return `<section class="sec pj" id="projekt" aria-labelledby="pjH"><div class="ww pj-in rv">
+      <p class="pj-k">${esc(j.kicker||'Ein Projekt nur für euch')}</p><h2 class="g" id="pjH">${esc(j.titel)}</h2>
+      ${bild?`<figure class="pj-bild"><img src="${esc(bild)}" alt="${esc(j.bild_alt||j.titel)}" loading="lazy" decoding="async">${j.bild_text?`<figcaption>${esc(j.bild_text)}</figcaption>`:''}</figure>`:''}
+      <div class="pj-raster">${j.text?`<p class="pj-text">${esc(j.text)}</p>`:'<span></span>'}
+      ${pk.length?`<ul class="pj-p">${pk.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</div>
+      ${j.hinweis?`<p class="pj-h">${esc(j.hinweis)}</p>`:''}</div></section>`; }
   function heroText(){ const P=((D||{}).deck||{}).passung||{};
     const da=dabeiArt(); if(da==='spende')return 'Danke für deine Spende. Die Angaben zum Überweisen stehen weiter unten.';
     if(da)return dabeiFest()?'Euer Betrieb ist Partner des SV/BSC. Was ihr gebucht habt und die Rechnung stehen weiter unten.':'Deine Unterschrift ist bei uns. Was ihr gebucht habt und die Vertragsbedingungen stehen weiter unten.';
@@ -444,7 +454,7 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
     <div class="pa-in">${P.titel?`<h2 class="g">${esc(P.titel)}</h2>`:''}
     ${P.text?`<p class="pa-text">${esc(P.text)}</p>`:''}
     ${(P.punkte||[]).length?`<ul class="pa-p">${P.punkte.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</div></div>`:''}</div></section>
-<section class="sec" id="verein"><div class="ww">
+${projektHtml(P)}<section class="sec" id="verein"><div class="ww">
   <div class="v-kopf rv"><div><h2 class="g">Ein Verein für Mörlenbach</h2>
     <p class="lead vis">SV und BSC, zwei Namen, ein Verein. Wir bringen den Fußball in Mörlenbach unter einem Wappen zusammen: Kinder, Herren, Familien und die Betriebe aus dem Ort.</p>
     <p class="lead">Fußball in Mörlenbach seit 1896. Der größte Teil von uns ist jung, die Kinder spielen meist samstags, die Herren sonntags, und am Rand stehen die Familien. Wer Partner wird, gehört zu diesem einen Verein dazu.</p></div>
@@ -870,7 +880,7 @@ ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gesp
   function heroKnoepfe(){ const a=$('#heroAuftritt'); if(!a)return; const da=dabeiArt(), set=(t,z)=>{ if(a.textContent!==t)a.textContent=t; a.dataset.zu=z; };
     if(da)return set(da==='spende'?'Zur Spende':dabeiFest()?'Paket und Bankdaten':'Paket und Vertrag','abschluss');
     const hz=heroZiel(); set(hz[0],hz[1]); }
-  function fragenFertig(){ const wu=$('#wunsch'); if(wu)wu.hidden=fertig()||!!(D.deck||{}).empfehlung; const pa=$('#passung'); if(pa)pa.hidden=fertig(); const wi=$('#wirkung'), bw=$('#bewegtW'); if(wi)wi.hidden=fertig()||(!(bw&&bw.innerHTML.trim())&&!(pa&&!pa.hidden));
+  function fragenFertig(){ const wu=$('#wunsch'); if(wu)wu.hidden=fertig()||!!(D.deck||{}).empfehlung; const pa=$('#passung'); if(pa)pa.hidden=fertig(); const pj=$('#projekt'); if(pj)pj.hidden=fertig(); const wi=$('#wirkung'), bw=$('#bewegtW'); if(wi)wi.hidden=fertig()||(!(bw&&bw.innerHTML.trim())&&!(pa&&!pa.hidden));
     heroKnoepfe(); const F=$('#fragen'); if(F){ F.inert=fertig(); F.classList.toggle('eingefroren',fertig()); } frNeu(); stationenNeu(); }
   function fragen(){
     const F=$('#fragen'); if(!F)return;

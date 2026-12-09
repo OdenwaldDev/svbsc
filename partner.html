@@ -218,6 +218,20 @@ h3{font-family:var(--c);font-weight:700;font-size:22px;line-height:1.15;color:va
 .punkte button.on:before{width:22px;background:var(--navy);}
 
 /* Was es bewirkt */
+.pj{background:var(--tief);color:#fff;}
+.pj-in{max-width:1100px;margin-inline:auto;}
+.pj-k{margin:0 0 10px;font-family:var(--c);font-weight:700;font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--or);}
+.pj h2.g{color:#fff;font-size:clamp(30px,4.6vw,52px);line-height:1.02;text-wrap:balance;max-width:18ch;}
+.pj-bild{margin:26px 0 0;border-radius:6px;overflow:hidden;background:#0d1233;box-shadow:0 24px 60px -24px rgba(0,0,0,.6);}
+.pj-bild img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;}
+.pj-bild figcaption{padding:10px 14px;font-size:13.5px;color:rgba(255,255,255,.72);}
+.pj-raster{display:grid;gap:22px;margin-top:26px;}
+@media (min-width:900px){.pj-raster{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:56px;}}
+.pj-text{margin:0;font-size:18px;line-height:1.6;color:rgba(255,255,255,.9);text-wrap:pretty;}
+.pj-p{margin:0;padding:0 0 0 20px;display:flex;flex-direction:column;gap:10px;}
+.pj-p li{font-size:16.5px;line-height:1.5;color:#fff;}
+.pj-p li::marker{color:var(--or);}
+.pj-h{margin:26px 0 0;padding-top:16px;border-top:1px solid rgba(255,255,255,.16);font-size:14.5px;color:rgba(255,255,255,.7);}
 .w-raster{display:grid;gap:40px;}
 @media (min-width:900px){.w-raster{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:72px;align-items:start;}}
 .bewegt{list-style:none;margin:26px 0 0;padding:0;border-top:1px solid var(--linie2);}
@@ -1052,9 +1066,9 @@ html.sg-zu{overflow:hidden;}
   mo.observe(app,{childList:true});
 })();
 </script>
-<script>window.PD_CFG={"url": "https://lvaukuzgcwgqipxwzabo.supabase.co", "anon": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx2YXVrdXpnY3dncWlweHd6YWJvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAxNTYwMTcsImV4cCI6MjEwNTczMjAxN30.jYZF8q8-SyCaWykM0wwcK58EzfTbO2VASKz1NIv1xbo", "build": "beta-0.99.223", "kontakt": {"personen": [{"name": "Sven Schill", "funktion": "Partnerschaften", "bild": "partner/ansprech-sven.jpg"}, {"name": "Tobias J\u00e4ger", "funktion": "Partnerschaften", "bild": "partner/ansprech-tobias.jpg"}, {"name": "Albert Klee", "funktion": "Abteilungsleitung Fu\u00dfball", "bild": "partner/ansprech-albert.jpg"}], "telefon": "06209 5290", "mail": "fussball@sv-moerlenbach.de"}, "wirkung": [{"titel": "Trainingsb\u00e4lle f\u00fcr die Jugend", "eins": "Trainingsball f\u00fcr die Jugend", "preis": 28}, {"titel": "Trikots\u00e4tze f\u00fcr eine Jugendmannschaft", "eins": "Trikotsatz f\u00fcr eine Jugendmannschaft", "preis": 450}, {"titel": "Jahresbeitr\u00e4ge eines Kindes", "eins": "Jahresbeitrag eines Kindes", "preis": 72}]};</script>
-<script src="partner-lib.js?v=beta-0.99.223"></script>
-<script src="partner-teilen.js?v=beta-0.99.223"></script><script src="partner.js?v=beta-0.99.223"></script>
+<script>window.PD_CFG={"url": "https://lvaukuzgcwgqipxwzabo.supabase.co", "anon": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx2YXVrdXpnY3dncWlweHd6YWJvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAxNTYwMTcsImV4cCI6MjEwNTczMjAxN30.jYZF8q8-SyCaWykM0wwcK58EzfTbO2VASKz1NIv1xbo", "build": "beta-0.99.224", "kontakt": {"personen": [{"name": "Sven Schill", "funktion": "Partnerschaften", "bild": "partner/ansprech-sven.jpg"}, {"name": "Tobias J\u00e4ger", "funktion": "Partnerschaften", "bild": "partner/ansprech-tobias.jpg"}, {"name": "Albert Klee", "funktion": "Abteilungsleitung Fu\u00dfball", "bild": "partner/ansprech-albert.jpg"}], "telefon": "06209 5290", "mail": "fussball@sv-moerlenbach.de"}, "wirkung": [{"titel": "Trainingsb\u00e4lle f\u00fcr die Jugend", "eins": "Trainingsball f\u00fcr die Jugend", "preis": 28}, {"titel": "Trikots\u00e4tze f\u00fcr eine Jugendmannschaft", "eins": "Trikotsatz f\u00fcr eine Jugendmannschaft", "preis": 450}, {"titel": "Jahresbeitr\u00e4ge eines Kindes", "eins": "Jahresbeitrag eines Kindes", "preis": 72}]};</script>
+<script src="partner-lib.js?v=beta-0.99.224"></script>
+<script src="partner-teilen.js?v=beta-0.99.224"></script><script src="partner.js?v=beta-0.99.224"></script>
 <script>(function(){ try{
   var q=new URLSearchParams(location.search), hp=new URLSearchParams(location.hash.slice(1));
   var code=(hp.get('d')||'').toLowerCase(), key='reise-'+code, st=null;
