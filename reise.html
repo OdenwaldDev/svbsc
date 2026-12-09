@@ -1590,7 +1590,7 @@ window.REISE_TRIKOT=(()=>{
     if(art!=='anzug')benoetigt.push(['TRIKOT3D','trikot3d.js']);
     for(const [name,datei] of benoetigt){
       if(vorhanden(name))continue;
-      if(!module.has(name))module.set(name,new Promise((ok,nein)=>{ const s=document.createElement('script'); s.src=datei+'?v=beta-0.99.227';
+      if(!module.has(name))module.set(name,new Promise((ok,nein)=>{ const s=document.createElement('script'); s.src=datei+'?v=beta-0.99.228';
         s.onload=()=>vorhanden(name)?ok():nein(new Error('Vorschaumodul fehlt')); s.onerror=()=>nein(new Error('Vorschaumodul nicht erreichbar'));
         document.head.appendChild(s); }).catch(e=>{module.delete(name);throw e;}));
       await module.get(name);
@@ -2533,10 +2533,10 @@ $('#fragB').onclick=()=>$('#fragen').classList.add('da'); $('#fragX').onclick=()
 
 /* ---------- Station 10: Anpfiff ---------- */
 const tag=n=>{ const d=new Date(); d.setDate(d.getDate()+n); return d.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}); };
-const LEUTE='<div class="leute"><div><img src="partner/r-ansprech-sven.jpg" alt=""><img src="partner/r-ansprech-tobias.jpg" alt=""><img src="partner/r-ansprech-albert.jpg" alt=""></div><p><b>Sven Schill, Tobias Jäger, Albert Klee</b>Eure drei Ansprechpartner. Büro SV Mörlenbach: <span style="white-space:nowrap;user-select:all">06209 5290</span></p></div>';
+const LEUTE='<div class="leute"><div><img src="partner/r-ansprech-sven.jpg" alt=""><img src="partner/r-ansprech-tobias.jpg" alt=""><img src="partner/r-ansprech-albert.jpg" alt=""></div><p><b>Sven Schill, Tobias Jäger, Albert Klee</b>Eure drei Ansprechpartner. Mail: <span style="white-space:nowrap;user-select:all">fussball@sv-moerlenbach.de</span></p></div>';
 const chips=(id,l)=>'<div class="wk" id="'+id+'">'+l.map(x=>'<button class="zeile" type="button" data-t="'+esc(x[1])+'">'+x[0]+'</button>').join('')+'</div>';
 const zettel=(e,h,zeile,schritte,extra,ohneMit)=>'<div class="zettel"><p class="eyebrow">'+e+'</p><h3>'+h+'</h3>'+(zeile?'<p class="wahl-z">'+esc(zeile)+'</p>':'')+(extra||'')+(schritte?'<ol>'+schritte.map(x=>Array.isArray(x)?'<li><span id="'+x[0]+'">'+x[1]+'</span></li>':'<li><span>'+x+'</span></li>').join('')+'</ol>':'')+(zeile&&!ohneMit?'<button class="zeile" type="button" id="mitB">Zettel mitnehmen</button>':'')+LEUTE+'</div><button class="zeile leise" type="button" id="nochmalB">Noch einmal von vorn</button>';
-function mitgeben(b){ const t='SV/BSC Mörlenbach\n'+(S.name?S.name+'\n':'')+wahlText()+(S.wann?'\n'+S.wann:'')+'\nBüro SV Mörlenbach: 06209 5290', kopier=()=>{ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{ b.textContent='Kopiert. Fügt es ein, wo ihr wollt.'; }).catch(()=>{ b.textContent='Am besten den Zettel abfotografieren.'; }); };
+function mitgeben(b){ const t='SV/BSC Mörlenbach\n'+(S.name?S.name+'\n':'')+wahlText()+(S.wann?'\n'+S.wann:'')+'\nFragen: fussball@sv-moerlenbach.de', kopier=()=>{ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{ b.textContent='Kopiert. Fügt es ein, wo ihr wollt.'; }).catch(()=>{ b.textContent='Am besten den Zettel abfotografieren.'; }); };
   if(navigator.share)navigator.share({text:t}).catch(kopier); else kopier(); }
 function finalZeig(h,ohneApp){ $('#jaVor').hidden=true; const n=$('#jaNach'); n.hidden=false; n.innerHTML=h+(IM_RAHMEN&&!ohneApp?'<button class="knopf" type="button" id="weiterAppB">Zu Paketen und Vertrag</button>':''); n.classList.toggle('zwei',!!$('.zettel',n)); const k=document.createElement('div'); k.className='f-k'; [...n.children].forEach(x=>{ if(!x.classList.contains('zettel')&&x.id!=='nochmalB')k.appendChild(x); }); n.insertBefore(k,n.firstChild);
   szene('ja').scrollTop=0; passe(); const nb=$('#nochmalB'); if(nb)nb.onclick=vonVorn; const wa=$('#weiterAppB'); if(wa)wa.onclick=reiseFertig; const mb=$('#mitB'); if(mb)mb.onclick=()=>mitgeben(mb); regieZeig(); }
