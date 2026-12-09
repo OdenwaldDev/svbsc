@@ -367,10 +367,11 @@
   // 0.99.224: Sonderprojekt eines Partners (Albert, 09.12.2026, Immolino: die Wand an der Schulstraße 2 als Wandbild). Steht nur in passung.projekt
   // dieser einen Präsentation: Bild (nur data:-Bild oder eigene Datei unter partner/), Kicker, Titel, Text, Punkte, Hinweis. Alles mit esc, nie als HTML.
   function projektBild(u){ u=String(u||''); return /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/.test(u)||/^partner\/[a-z0-9-]+\.(webp|jpg|png)$/.test(u)?u:''; }
-  function projektHtml(P){ const j=P&&P.projekt; if(!j||typeof j!=='object'||!j.titel)return ''; const bild=projektBild(j.bild), pk=Array.isArray(j.punkte)?j.punkte.filter(x=>typeof x==='string'&&x.trim()).slice(0,8):[];
+  function projektHtml(P){ const j=P&&P.projekt; if(!j||typeof j!=='object'||!j.titel)return ''; const bild=projektBild(j.bild), pk=Array.isArray(j.punkte)?j.punkte.filter(x=>typeof x==='string'&&x.trim()).slice(0,8):[]; const mehr=Array.isArray(j.bilder)?j.bilder.map(m=>({src:projektBild(m&&m.src),text:m&&typeof m.text==='string'?m.text:''})).filter(m=>m.src).slice(0,4):[];   // 0.99.225: weitere Bilder (Ausschnitte), höchstens vier
     return `<section class="sec pj" id="projekt" aria-labelledby="pjH"><div class="ww pj-in rv">
       <p class="pj-k">${esc(j.kicker||'Ein Projekt nur für euch')}</p><h2 class="g" id="pjH">${esc(j.titel)}</h2>
       ${bild?`<figure class="pj-bild"><img src="${esc(bild)}" alt="${esc(j.bild_alt||j.titel)}" loading="lazy" decoding="async">${j.bild_text?`<figcaption>${esc(j.bild_text)}</figcaption>`:''}</figure>`:''}
+      ${mehr.length?`<div class="pj-mehr">${mehr.map(m=>`<figure class="pj-bild"><img src="${esc(m.src)}" alt="${esc(m.text||j.titel)}" loading="lazy" decoding="async">${m.text?`<figcaption>${esc(m.text)}</figcaption>`:''}</figure>`).join('')}</div>`:''}
       <div class="pj-raster">${j.text?`<p class="pj-text">${esc(j.text)}</p>`:'<span></span>'}
       ${pk.length?`<ul class="pj-p">${pk.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</div>
       ${j.hinweis?`<p class="pj-h">${esc(j.hinweis)}</p>`:''}</div></section>`; }
