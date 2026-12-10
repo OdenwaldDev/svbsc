@@ -3021,7 +3021,10 @@ const LOGO = (() => {
   // Einfarbig (0.81): Abstand zu Weiß als weiche Deckung. Farbiges und Dunkles wird voll, Weißes im Logo fällt weg (bleibt als Aussparung),
   // Kanten bleiben glatt. Ist das Logo selbst überwiegend hell (weiße Schrift), wird alles Sichtbare eingefärbt.
   const sst = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-  function einfarbig(c, farbe, hintergrund){
+  // linear (0.99.236, für die Druckkontur): dieselbe Grenze wie unten (halbe Deckung bei 0,26 Abstand zu Weiß), aber als gerade Rampe.
+  // Die steile Kurve macht Kanten in der Vorschau satt, beim Großrechnen entstehen daraus aber Treppen. Mit der Rampe bleibt die
+  // Kante zwischen den Pixeln erhalten, die Kontur wird glatt.
+  function einfarbig(c, farbe, hintergrund, linear){
     const n = leinwand(c.width, c.height), x = n.getContext('2d', { willReadFrequently:true }); x.drawImage(c, 0, 0);
     const d = x.getImageData(0, 0, n.width, n.height), p = d.data;
     let hell = 0, dunkel = 0; for(let k = 0; k < p.length; k += 4){ if(p[k + 3] < 128) continue; if(lum(p[k], p[k + 1], p[k + 2]) > .78) hell++; else dunkel++; }
@@ -3030,10 +3033,10 @@ const LOGO = (() => {
     const bg = /^#[0-9a-f]{6}$/i.test(hintergrund || '') ? [1, 3, 5].map(i => parseInt(hintergrund.slice(i, i + 2), 16)) : null;
     for(let k = 0; k < p.length; k += 4){ const a = p[k + 3] / 255; if(!a){ continue; }
       let deck = a;
-      if(!nurHell){ const m = Math.min(p[k], p[k + 1], p[k + 2]) / 255 * a + (1 - a); deck = sst(.1, .42, 1 - m); }
+      if(!nurHell){ const m = Math.min(p[k], p[k + 1], p[k + 2]) / 255 * a + (1 - a); deck = linear ? Math.max(0, Math.min(1, (1 - m) / .52)) : sst(.1, .42, 1 - m); }
       // Ein dunkler Bildhintergrund kann auch in geschlossenen Buchstaben oder einem Fenster liegen.
       // Nur die beim Freistellen erkannte Farbe aussparen, nicht pauschal alle dunklen Markenteile.
-      if(bg) deck *= sst(16, 64, Math.abs(p[k] - bg[0]) + Math.abs(p[k + 1] - bg[1]) + Math.abs(p[k + 2] - bg[2]));
+      if(bg){ const ab = Math.abs(p[k] - bg[0]) + Math.abs(p[k + 1] - bg[1]) + Math.abs(p[k + 2] - bg[2]); deck *= linear ? Math.max(0, Math.min(1, (ab - 16) / 48)) : sst(16, 64, ab); }
       p[k] = r; p[k + 1] = g; p[k + 2] = b; p[k + 3] = Math.round(deck * 255); }
     x.putImageData(d, 0, 0); return n;
   }
@@ -3056,17 +3059,18 @@ const LOGO = (() => {
     })();
     merk.set(src, pr); pr.catch(() => merk.delete(src)); return pr;
   }
-  // Variante als Leinwand: original | weiss | schwarz | farbe:#rrggbb
+  // Variante als Leinwand: original | weiss | schwarz | farbe:#rrggbb | spur:#rrggbb
   async function variante(src, art = 'original'){
     const a = await aufbereiten(src);
     if(art === 'original') return a.c;
     const k = art + '|' + src; if(merk.has(k)) return merk.get(k);
     const wd = art === 'weiss' && weissDatei(src);
     if(wd){ try{ const w = (await aufbereiten(wd)).c; merk.set(k, w); return w; }catch(e){ /* sonst selbst rechnen */ } }
-    const farbe = art === 'weiss' ? '#ffffff' : art === 'schwarz' ? '#111111' : (art.startsWith('farbe:') ? art.slice(6) : '#ffffff');
+    const spur = art.startsWith('spur:');   // wie farbe:, aber mit gerader Rampe an den Kanten (Vorlage für die Druckkontur)
+    const farbe = art === 'weiss' ? '#ffffff' : art === 'schwarz' ? '#111111' : (art.startsWith('farbe:') ? art.slice(6) : spur ? art.slice(5) : '#ffffff');
     // Weiß ausgesparte Flächen können nach der Umfärbung leer sein. Den Druck dann erneut einpassen,
     // sonst bestimmt die frühere Fläche die Größe und das sichtbare Zeichen wird unnötig klein.
-    const c = zuschneiden(einfarbig(a.c, farbe, a.hintergrund));
+    const c = zuschneiden(einfarbig(a.c, farbe, a.hintergrund, spur));
     if(!sichtbar(c)) throw new Error('Diese Logo-Fassung ist leer. Bitte wähle ein anderes Logo.');
     merk.set(k, c); return c;
   }
@@ -3420,9 +3424,9 @@ const BANDE = (() => {
   }
 
   /* ---------- Malen (Canvas, 1 Einheit = 1 mm, Ursprung = Endformat oben links) ---------- */
-  function malen(x, L, res){
+  function malen(x, L, res, nur){
     res = res || {};
-    druckOps(L).forEach(o => {
+    (nur || druckOps(L)).forEach(o => {
       if(o.t === 'rect'){ x.fillStyle = o.fill; x.fillRect(o.x, o.y, o.w, o.h); }
       else if(o.t === 'linie'){ x.strokeStyle = o.stroke; x.lineWidth = o.w; x.lineCap = 'round'; x.beginPath(); x.moveTo(o.x1, o.y1); x.lineTo(o.x2, o.y2); x.stroke(); }
       else if(o.t === 'strich'){ const [a, b, c] = o.pts; x.strokeStyle = o.stroke; x.lineWidth = o.w; x.lineCap = 'round'; x.beginPath(); x.moveTo(a[0], a[1]); x.quadraticCurveTo(b[0], b[1], c[0], c[1]); x.stroke(); }
@@ -3477,7 +3481,7 @@ const BANDE = (() => {
     x.fillStyle = '#efe9dd'; x.fillRect(0, 0, Wc, Hc);
     const s = Math.min((Wc - 2 * pad) / (L.W + 2 * B), (Hc - 2 * pad - 22 * dpr) / (L.H + 2 * B)), ox = (Wc - (L.W + 2 * B) * s) / 2 + B * s, oy = (Hc - (L.H + 2 * B) * s) / 2 - 8 * dpr + B * s;
     x.save(); x.shadowColor = 'rgba(20,27,71,.25)'; x.shadowBlur = 18 * dpr; x.shadowOffsetY = 6 * dpr; x.fillStyle = '#fff'; x.fillRect(ox - B * s, oy - B * s, (L.W + 2 * B) * s, (L.H + 2 * B) * s); x.restore();
-    x.save(); x.setTransform(s, 0, 0, s, ox, oy); x.beginPath(); x.rect(-B, -B, L.W + 2 * B, L.H + 2 * B); x.clip(); malen(x, L, res); x.restore();
+    x.save(); x.setTransform(s, 0, 0, s, ox, oy); x.beginPath(); x.rect(-B, -B, L.W + 2 * B, L.H + 2 * B); x.clip(); if(o.vektor) malenVektor(x, o.vektor); else malen(x, L, res); x.restore();
     // Beschnitt aufhellen, Endformat als Linie
     x.fillStyle = 'rgba(239,233,221,.62)';
     x.fillRect(ox - B * s, oy - B * s, (L.W + 2 * B) * s, B * s); x.fillRect(ox - B * s, oy + L.H * s, (L.W + 2 * B) * s, B * s);
@@ -3685,6 +3689,130 @@ const BANDE = (() => {
     return { blob:new Blob([s], { type:'image/svg+xml' }), name:dateiName(L, spec, 'svg'), text:s };
   }
 
+  /* ---------- Vektor-Druckdaten (0.99.236) ----------
+     Albert, 10.12.2026: „Immer gleiche Quali, Maße, CI [der Partner]. Direkt perfekt dargestellt und exportierbar für Steinmaus.“
+     Vorher legte pdf() die ganze Bande als JPEG mit 100 dpi ab und zog das Logo aus seinen Pixeln hoch: Ein Logo mit 600 Pixeln
+     Breite hatte auf einer Doppelbande rund 5 dpi. Jetzt wird jede Fläche zur Kontur: Das Logo in der einfarbigen CI-Fassung und
+     jeder Text werden groß gerechnet, geglättet und im Gerät nachgezeichnet (bandenkontur.js, dieselbe Spur wie im Bandenplan).
+     Die Datei enthält nur Pfade in der genauen Farbe, kein Pixelbild und keine Schrift. Die Schärfe hängt damit nicht mehr an der
+     Pixelzahl, nur noch an der Form der Vorlage: qualitaet() sagt, wie gut die Vorlage ist.
+     Im Stil „Original“ (mehrfarbiges Logo) bleibt das Logo ein Bild, das sagt qualitaet() ebenfalls. */
+  const SPUR_PX = 2.3e6, SPUR_RAND = 6;
+  const logoFarbe = spec => muster(spec) === 'bb' ? C.orange : spec.logoFarbe === 'schwarz' ? C.tinte : C.marine;
+  // Maske (nur Deckkraft zählt) auf Arbeitsgröße bringen: groß rechnen, bei kleinen Vorlagen die Treppen weich machen
+  function spurMaske(quelle, sw, sh, zeichne){
+    const f = Math.max(.05, Math.min(zeichne ? 6 : 8, Math.sqrt(SPUR_PX / (sw * sh)))), w = Math.max(1, Math.round(sw * f)), h = Math.max(1, Math.round(sh * f));
+    const c = document.createElement('canvas'); c.width = w + 2 * SPUR_RAND; c.height = h + 2 * SPUR_RAND; const x = c.getContext('2d', { willReadFrequently:true });
+    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+    if(!zeichne && f > 1.3 && 'filter' in x) x.filter = `blur(${Math.min(5, f * .42).toFixed(2)}px)`;
+    if(zeichne){ x.translate(SPUR_RAND, SPUR_RAND); x.scale(f, f); zeichne(x); } else x.drawImage(quelle, SPUR_RAND, SPUR_RAND, w, h);
+    return { c, f, w, h };
+  }
+  function spurLauf(c, farbe, toleranz){
+    const bild = c.getContext('2d').getImageData(0, 0, c.width, c.height);
+    return new Promise((ok, nein) => {
+      let w; try{ w = new Worker('bandenkontur.js'); }catch(e){ nein(new Error('Die Konturen lassen sich auf diesem Gerät nicht rechnen.')); return; }
+      const ende = () => { clearTimeout(t); w.terminate(); }, t = setTimeout(() => { ende(); nein(new Error('Die Konturen brauchen zu lange. Bitte versuche es noch einmal.')); }, 45000);
+      w.onmessage = e => { ende(); e.data.svg ? ok(e.data.svg) : nein(new Error(e.data.fehler || 'Die Konturen konnten nicht ermittelt werden.')); };
+      w.onerror = () => { ende(); nein(new Error('Die Konturen konnten nicht ermittelt werden.')); };
+      w.postMessage({ bild, farbe, toleranz }, [bild.data.buffer]);
+    });
+  }
+  const spurPfade = svgText => (String(svgText).match(/ d="[^"]+"/g) || []).map(z => z.slice(4, -1));
+  const SPUR_MERK = new Map();
+  // Vorlage einordnen: echte Vektordatei, gute Spur, Spur aus kleiner Vorlage oder Pixelbild
+  function qualitaet(spec, res, L){
+    const lg = L && L.ops.find(o => o.rolle === 'logo'), q = { stufe:'vektor', kurz:'Vektor', text:'Schrift als Kontur. Die Datei ist in jeder Größe scharf.', px:null, dpi:null };
+    if(!lg || !res || !res.logoBild) return q;
+    const b = res.logoBild, pw = b.naturalWidth || b.width || 0, ph = b.naturalHeight || b.height || 0, lang = Math.max(pw, ph);
+    q.px = [pw, ph]; q.dpi = Math.round(Math.min(pw / (lg.w / 25.4), ph / (lg.h / 25.4)));
+    if(res.bbVektor || res.logoVektor){ q.text = 'Das Logo liegt als Vektordatei vor. Die Datei ist in jeder Größe scharf.'; return q; }
+    if(L.stil !== 'ci'){ q.stufe = q.dpi >= 60 ? 'bild' : 'bild_klein'; q.kurz = 'Pixelbild';
+      q.text = `Im Stil „Original“ bleibt das Logo ein Bild mit ${pw} × ${ph} Pixeln, das sind ${q.dpi} dpi im Druck.` + (q.dpi >= 60 ? '' : ' Für scharfen Druck: Partner-CI wählen oder eine Vektordatei (SVG, PDF, EPS) vom Partner holen.'); return q; }
+    if(lang >= 900){ q.stufe = 'spur'; q.kurz = 'Kontur'; q.text = `Das Logo (${pw} × ${ph} Pixel) wird als Kontur gedruckt und ist in jeder Größe scharf.`; }
+    else if(lang >= 380){ q.stufe = 'spur'; q.kurz = 'Kontur'; q.text = `Das Logo (${pw} × ${ph} Pixel) wird als Kontur gedruckt. Feine Details vor der Freigabe in der Druckansicht prüfen.`; }
+    else { q.stufe = 'spur_klein'; q.kurz = 'Kontur aus kleiner Vorlage'; q.text = `Das Logo hat nur ${pw} × ${ph} Pixel. Es wird als Kontur gedruckt, Ecken und feine Schrift können rund werden. Besser: eine Vektordatei (SVG, PDF, EPS) vom Partner holen.`; }
+    return q;
+  }
+  // Alle Bausteine als Vektor: [{ t:'rect' … } | { t:'pfad', x, y, k, d:[…], fill, rolle } | { t:'img' … }]; Maße in mm, Ursprung = Endformat oben links
+  async function vektor(L, res, spec){
+    res = res || {}; const teile = [], hinweise = [];
+    for(const o of druckOps(L)){
+      if(o.t === 'rect'){ teile.push({ t:'rect', x:o.x, y:o.y, w:o.w, h:o.h, fill:o.fill, rolle:o.rolle }); continue; }
+      if(o.t === 'img'){
+        const b = o.key === 'logo' ? res.logoBild : res.wappenBild; if(!b) continue;
+        if(L.stil !== 'ci' && !res.bbVektor){ teile.push({ t:'img', x:o.x, y:o.y, w:o.w, h:o.h, bild:b, rolle:o.rolle }); hinweise.push('Das Logo im Stil „Original“ ist ein Pixelbild.'); continue; }
+        const farbe = res.bbVektor && spec.bbFarbe === 'rosa' ? null : logoFarbe(spec), sw = b.naturalWidth || b.width, sh = b.naturalHeight || b.height;
+        const sig = 'l|' + (spec.logoId || '') + '|' + (spec.logo ? spec.logo.length + ':' + spec.logo.slice(-48) : '') + '|' + farbe + '|' + sw + 'x' + sh + '|' + (res.bbVektor || '');
+        if(farbe == null){ teile.push({ t:'img', x:o.x, y:o.y, w:o.w, h:o.h, bild:b, rolle:o.rolle, vektorbild:true }); continue; }
+        let m = SPUR_MERK.get(sig);
+        if(!m){
+          // Vorlage für die Spur: dieselbe Fassung wie in der Vorschau, aber mit weichen Kanten (LOGO.variante 'spur:'), sonst das Vorschaubild
+          let q = b, qw = sw, qh = sh; if(spec.logo && !res.bbVektor && typeof LOGO !== 'undefined'){ try{ const z = await LOGO.variante(spec.logo, 'spur:' + farbe); if(z && z.width > 0){ q = z; qw = z.width; qh = z.height; } }catch(e){} }
+          const mk = spurMaske(q, qw, qh), pw = mk.c.width, ph = mk.c.height; m = { d:spurPfade(await spurLauf(mk.c, farbe, mk.f > 1.3 ? mk.f * .38 : .45)), w:mk.w, h:mk.h, pw, ph }; mk.c.width = mk.c.height = 1; SPUR_MERK.set(sig, m); if(SPUR_MERK.size > 12) SPUR_MERK.delete(SPUR_MERK.keys().next().value); }
+        const k = o.w / m.w; teile.push({ t:'pfad', x:o.x - SPUR_RAND * k, y:o.y - SPUR_RAND * k, k, pw:m.pw, ph:m.ph, d:m.d, fill:farbe, rolle:o.rolle });
+        continue;
+      }
+      if(o.t === 'text'){
+        // Der Text wird genau so gezeichnet wie in der Vorschau, nur groß und schwarz, und dann nachgezeichnet
+        const pad = o.fs * .14, x0 = Math.max(12, o.box.x - pad), y0 = Math.max(12, o.box.y - pad), x1 = Math.min(L.W - 12, o.box.x + o.box.w + pad), y1 = Math.min(L.H - 12, o.box.y + o.box.h + pad);
+        const mk = spurMaske(null, x1 - x0, y1 - y0, x => { x.translate(-x0, -y0); malen(x, L, res, [Object.assign({}, o, { fill:'#000000' })]); });
+        // spurMaske rechnet hier in mm: f ist Pixel je mm, höchstens 6
+        const pw = mk.c.width, ph = mk.c.height, d = spurPfade(await spurLauf(mk.c, o.fill)), k = 1 / mk.f; mk.c.width = mk.c.height = 1;
+        teile.push({ t:'pfad', x:x0 - SPUR_RAND * k, y:y0 - SPUR_RAND * k, k, pw, ph, d, fill:o.fill, rolle:o.rolle });
+      }
+    }
+    return { W:L.W, H:L.H, B:L.B, teile, hinweise, qualitaet:qualitaet(spec, res, L) };
+  }
+  // Die Druckansicht zeigt dieselben Konturen, die in der Datei stehen (0.99.236): was man sieht, wird gedruckt
+  function malenVektor(x, V){
+    V.teile.forEach(t => {
+      if(t.t === 'rect'){ x.fillStyle = t.fill; x.fillRect(t.x, t.y, t.w, t.h); }
+      else if(t.t === 'pfad'){ x.save(); x.translate(t.x, t.y); x.scale(t.k, t.k); x.fillStyle = t.fill; t.d.forEach(d => { try{ x.fill(new Path2D(d), 'evenodd'); }catch(e){} }); x.restore(); }
+      else if(t.bild){ try{ x.drawImage(t.bild, t.x, t.y, t.w, t.h); }catch(e){} }
+    });
+  }
+  const bildUrlVon = im => { const c = document.createElement('canvas'); c.width = im.naturalWidth || im.width; c.height = im.naturalHeight || im.height; c.getContext('2d').drawImage(im, 0, 0); return c.toDataURL('image/png'); };
+  // SVG nur aus Pfaden: keine eingebettete Schrift, kein Pixelbild (außer im Stil „Original“)
+  async function svgVektor(L, res, spec){
+    const V = await vektor(L, res, spec), B = L.B;
+    const koerper = V.teile.map(t => t.t === 'rect' ? `<rect x="${r2(t.x)}" y="${r2(t.y)}" width="${r2(t.w)}" height="${r2(t.h)}" fill="${fa(t.fill)}"/>`
+      : t.t === 'pfad' ? `<g transform="translate(${r2(t.x)} ${r2(t.y)}) scale(${+t.k.toFixed(6)})" fill="${fa(t.fill)}" fill-rule="evenodd">${t.d.map(d => `<path d="${d}"/>`).join('')}</g>`
+      : `<image x="${r2(t.x)}" y="${r2(t.y)}" width="${r2(t.w)}" height="${r2(t.h)}" preserveAspectRatio="none" href="${bildUrlVon(t.bild)}"/>`).join('\n');
+    const s = `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${L.W + 2 * B}mm" height="${L.H + 2 * B}mm" viewBox="${-B} ${-B} ${L.W + 2 * B} ${L.H + 2 * B}">\n` +
+      `<title>${xe('Bande ' + sauber(spec.firma || spec.name) + ', ' + (FORMATE[L.format] || {}).t + ', mit 2 cm Beschnitt, alles als Pfade')}</title>\n${koerper}\n</svg>\n`;
+    return { blob:new Blob([s], { type:'image/svg+xml' }), name:dateiName(L, spec, 'svg'), text:s, vektor:V };
+  }
+  // PDF in Originalgröße über das Druckwerk des Bandenstudios (pdf-lib): TrimBox, BleedBox, Schnittmarken, alles als Pfade.
+  // o.profil: { name, data } ICC-Profil der Druckerei (Base64), dann CMYK; sonst RGB.
+  async function druckWerkzeug(){
+    const lade = (src, da) => da() ? Promise.resolve() : typeof sxScript === 'function' ? sxScript(src, da) : new Promise((ok, nein) => { const t = document.createElement('script'); t.src = src; t.onload = () => ok(); t.onerror = () => nein(new Error('Das Druckwerkzeug lässt sich nicht laden.')); document.head.appendChild(t); });
+    await Promise.all([lade('bandenstudio-core.js', () => window.BD_CORE), lade('vendor/bandenstudio/svgpath.js', () => window.BD_SVGPATH), lade('vendor/bandenstudio/pdf-lib.min.js', () => window.PDFLib), lade('vendor/bandenstudio/opentype.min.js', () => window.opentype)]);
+    await lade('bandenstudio-render.js', () => window.BD_RENDER);
+    if(!window.BD_RENDER || !window.PDFLib) throw new Error('Das Druckwerkzeug lässt sich nicht laden.');
+  }
+  async function druckDokument(L, res, spec, o){
+    o = o || {}; const V = await vektor(L, res, spec), assets = {}, elements = []; let n = 0;
+    const klein = (w, h) => { const c = document.createElement('canvas'); c.width = 8; c.height = 8; return c.toDataURL('image/png'); };
+    for(const t of V.teile){ const id = 't' + (++n);
+      if(t.t === 'rect'){ if(t.rolle === 'grund') continue; elements.push({ id, type:'rect', x:t.x, y:t.y, w:t.w, h:t.h, fill:t.fill }); continue; }
+      if(t.t === 'pfad'){
+        const bw = t.pw, bh = t.ph;   // Arbeitsfläche der Spur in Pixeln, alle Pfade teilen sie sich
+        assets['a' + n] = { name:t.rolle || 'form', src:klein(), width:bw, height:bh, vector:{ width:bw, height:bh, paths:t.d.map(d => ({ d, fill:t.fill, stroke:'none', rule:'evenodd' })) } };
+        elements.push({ id, type:'image', asset:'a' + n, x:t.x, y:t.y, w:bw * t.k, h:bh * t.k });
+        continue; }
+      assets['a' + n] = { name:'logo', src:bildUrlVon(t.bild), width:t.bild.naturalWidth || t.bild.width, height:t.bild.naturalHeight || t.bild.height };
+      elements.push({ id, type:'image', asset:'a' + n, x:t.x, y:t.y, w:t.w, h:t.h });
+    }
+    const grund = (V.teile.find(t => t.rolle === 'grund') || {}).fill || C.weiss;
+    return { V, doc:{ schema:'svbsc.bande', version:1, id:'bc-' + L.format, title:'Bande ' + sauber(spec.firma || spec.name) + ' ' + (FORMATE[L.format] || {}).t, width:L.W, height:L.H, bleed:L.B, safe:0,
+      background:grund, scale:1, minDpi:50, mode:o.profil ? 'cmyk' : 'rgb', rgbAccepted:!o.profil, profile:o.profil || null, assets, elements } };
+  }
+  async function pdfVektor(L, res, spec, o){
+    await druckWerkzeug(); const { V, doc } = await druckDokument(L, res, spec, o), r = await window.BD_RENDER.pdf(doc);
+    return { blob:new Blob([r.bytes], { type:'application/pdf' }), name:dateiName(L, spec, 'pdf'), seite:{ breite:r.page.width, hoehe:r.page.height, userUnit:r.page.userUnit }, modus:r.mode, profil:r.profile, vektor:V };
+  }
+
   /* ---------- Die Reihe, wie sie heute hängt (0.99.25) ----------
      Albert, 14.11.2026: „Kannst du mir das dreidimensional darstellen, wer jetzt gerade wie wo ist? So originalgetreu wie möglich.“
      Blick vom Rasen über die Laufbahn auf die Bandenreihe. Jede Tafel in ihrer wirklichen Länge und mit ihrem Foto, Lücken bleiben
@@ -3796,7 +3924,7 @@ const BANDE = (() => {
     return { boxen, pxm:Math.abs(m1[0] - m0[0]) / dpr };
   }
 
-  return { C, BB_LOGO, FORMATE, PAKETE, LAYOUTS, BESCHNITT, schriften, vorbereiten, muster, layout, malen, bild, flach, szene, reihe, reiheTex, pdf, png, svg, akzent, kontrast, lum, mess, einpassen, sauber, ohneKontakt, laden };
+  return { C, BB_LOGO, FORMATE, PAKETE, LAYOUTS, BESCHNITT, schriften, vorbereiten, muster, layout, malen, bild, flach, szene, reihe, reiheTex, pdf, png, svg, vektor, svgVektor, pdfVektor, druckDokument, qualitaet, akzent, kontrast, lum, mess, einpassen, sauber, ohneKontakt, laden };
 })();
 
 // Feste, geprüfte Formen für die Planvorschau und den Export.
