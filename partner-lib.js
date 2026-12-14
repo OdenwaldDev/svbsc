@@ -2454,6 +2454,8 @@ PLIB.ibanSchoen=s=>String(s||'').replace(/\s/g,'').replace(/(.{4})/g,'$1 ').trim
 
 // ---------- Rechnung als PDF (jsPDF), mit Girocode ----------
 // V: der Vertrag zur Rechnung (für den Leistungszeitraum). Ohne Angabe sucht die App ihn in den geladenen Verträgen.
+// Albert, 14.12.2026: Partner-Rechnungen immer auf das Konto Volksbank Kurpfalz (Felder drop_* der Vereinsdaten).
+PLIB.partnerKonto=function(vd){ if(!vd||!String(vd.drop_iban||'').trim()) return vd||{}; return Object.assign({},vd,{iban:vd.drop_iban,bic:vd.drop_bic||'',bank:vd.drop_bank||'',kontoinhaber:vd.drop_kontoinhaber||vd.kontoinhaber||vd.name}); };
 PLIB.rechnungPdf=function(jsPDF,R,vd,V){
   if(!V){ try{ V=((typeof PE!=='undefined'&&PE&&PE.d&&PE.d.vertraege)||[]).find(x=>x.id===R.vertrag)||null; }catch(e){ V=null; } }
   const doc=new jsPDF({unit:'pt',format:'a4'}), W=doc.internal.pageSize.getWidth(), H=doc.internal.pageSize.getHeight(), L=56;
