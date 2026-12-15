@@ -521,11 +521,14 @@ void main(){float m=texture2D(maske,vUv).r;float a=clamp((m-.5)/max(fwidth(m),.0
         u['druck'+n].value=d.tex;u['druckBox'+n].value.set(q[0],q[1],iw*mass,ih*mass);u['druckDreh'+n].value.set(Math.cos(w),Math.sin(w));u['druckAn'+n].value=1;
       }u.druckRef.value=(Z.fm[t.satz].ref||128)/255;
     }
+    // Rücken: Vorgabe Vereinsname und Nummer 10; die Kabine setzt den Namen des Spielers und lässt die Nummer weg (0.99.319).
+    const rueckName = d => String((d && d.rueckname) || 'SV/BSC MÖRLENBACH').toUpperCase().slice(0, 24);
+    const rueckNummer = d => d && d.ohneNummer ? '' : String((d && d.nummer) || '10');
     async function fotoMalen(fest, logos){   // Atlas mit Aufdrucken und Partnerlogos, schattiert wie im Foto
       const t = teile.foto, M = FOTO3D[t.satz], FM = Z.fm[t.satz], d = Z.daten, c = t.cv, x = c.getContext('2d'), s = c.width / (FOTO3D.A[0] * 2);
       fotoDruckSetzen(t,M,logos);
       // Grundbild (Foto, Aufdrucke, Logos, schattiert) nur neu rechnen, wenn sich Belegung oder Nummer ändern; Hervorheben malt nur die Rahmen neu
-      const schluessel=JSON.stringify([t.satz,d.nummer||'10',Object.entries(logos).filter(([k])=>!k.startsWith('aermel_')).map(([k,L])=>[k,logoKennung(L)]),Object.entries(d.belegung||{}).filter(([k])=>!k.startsWith('aermel_')).map(([k,b])=>[k,b&&b.status,b&&b.firma,b&&b.variante,b&&b.groesse,b&&!!b.vorschau])]);
+      const schluessel=JSON.stringify([t.satz,rueckNummer(d),rueckName(d),Object.entries(logos).filter(([k])=>!k.startsWith('aermel_')).map(([k,L])=>[k,logoKennung(L)]),Object.entries(d.belegung||{}).filter(([k])=>!k.startsWith('aermel_')).map(([k,b])=>[k,b&&b.status,b&&b.firma,b&&b.variante,b&&b.groesse,b&&!!b.vorschau])]);
       x.setTransform(1, 0, 0, 1, 0, 0);
       if(t.grund && t.grundKey === schluessel){ x.clearRect(0, 0, c.width, c.height); x.drawImage(t.grund, 0, 0); return fotoRahmen(x, M, d, s, t); }
       x.clearRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; x.drawImage(FM.atlas, 0, 0, c.width, c.height);
@@ -533,8 +536,8 @@ void main(){float m=texture2D(maske,vUv).r;float a=clamp((m-.5)/max(fwidth(m),.0
       const setze = (q, b, wq, hq, gr, aussen) => { if(!q || !b) return; const iw = b.width || b.naturalWidth, ih = b.height || b.naturalHeight; if(!iw || !ih) return;
         const k = Math.min(wq * s / iw, hq * s / ih) * (gr || 1); a.save(); a.translate(q[0] * s, q[1] * s); a.rotate((q[4] || 0) * PI / 180); rundDruck(a, b, iw * k, ih * k, aussen || 0); a.restore(); };
       setze(M.wappen, fest.wappen, M.wappen[2], M.wappen[2] * .6); setze(M.gemeinde, fest.gemeinde, M.gemeinde[2], M.gemeinde[3]);
-      setze(M.jungs, fest.jungs, M.jungs[2], M.jungs[2] * .2); setze(M.name, textBild('SV/BSC MÖRLENBACH', 120, '#ffffff', 700), M.name[2], M.name[2] * .2);
-      setze(M.nummer, textBild(String(d.nummer || '10'), 400, '#ffffff', 700), M.nummer[2], M.nummer[2] * 1.05);
+      setze(M.jungs, fest.jungs, M.jungs[2], M.jungs[2] * .2); setze(M.name, textBild(rueckName(d), 120, '#ffffff', 700), M.name[2], M.name[2] * (d && d.rueckname ? .3 : .2));
+      setze(M.nummer, textBild(rueckNummer(d), 400, '#ffffff', 700), M.nummer[2], M.nummer[2] * 1.05);
       Object.entries(logos).forEach(([k, L]) => { const q = M[k]; if(!q||k.startsWith('aermel_'))return;const b=d.belegung[k];setze(q,L,q[2],q[3],kl(+b.groesse||1,.5,1.5)*.92);});
       // Schattierung: Helligkeit des Fotos unter dem Druck (Falten, Licht)
       const pd = a.getImageData(0, 0, A.width, A.height), fd = x.getImageData(0, 0, c.width, c.height), P = pd.data, Q = fd.data;
@@ -637,8 +640,8 @@ void main(){float m=texture2D(maske,vUv).r;float a=clamp((m-.5)/max(fwidth(m),.0
             zeichneIn(x, Z.fest.wappen, fest.wappen, .085, .05);
             zeichneIn(x, Z.fest.gemeinde, fest.gemeinde, .05, .052);
             zeichneIn(x, Z.fest.jungs, fest.jungs, .1, .02);
-            zeichneIn(x, Z.fest.name, textBild('SV/BSC MÖRLENBACH', 120, '#ffffff', 700), .19, .032);
-            zeichneIn(x, Z.fest.nummer, textBild(String(d.nummer || '10'), 400, '#ffffff', 700), .26, .19);
+            zeichneIn(x, Z.fest.name, textBild(rueckName(d), 120, '#ffffff', 700), .19, .032);
+            zeichneIn(x, Z.fest.nummer, textBild(rueckNummer(d), 400, '#ffffff', 700), .26, .19);
           } else {
             // Reißverschluss vorn
             const [u0] = R.uvFuer(0, .3, true), uz = u0 * W, oZ = (1 - (S.H - S.ndf - .01 - R.Ymin) / (R.Ymax - R.Ymin)) * H;
@@ -897,7 +900,7 @@ void main(){float m=texture2D(maske,vUv).r;float a=clamp((m-.5)/max(fwidth(m),.0
       const setze = (q, bildX, wM, hM, gr) => { if(!q || !bildX) return; const [cx, cy, w, h, rot] = q; const iw = bildX.width || bildX.naturalWidth, ih = bildX.height || bildX.naturalHeight;
         const k = Math.min(w / iw, (h || w) / ih) * (gr || 1); a.save(); a.translate(cx, cy); a.rotate((rot || 0) * PI / 180); rundDruck(a, bildX, iw * k, ih * k, hM || 0); a.restore(); void wM; };
       if(seite === 'vorn'){ setze([...F.wappen, F.wappen[2] * .6, 0], fest.wappen); setze([F.gemeinde[0], F.gemeinde[1], F.gemeinde[2], F.gemeinde[3], 0], fest.gemeinde); }
-      else { setze([...F.jungs, F.jungs[2] * .2, 0], fest.jungs); setze([...F.name, F.name[2] * .2, 0], textBild('SV/BSC MÖRLENBACH', 120, '#ffffff', 700)); setze([...F.nummer, F.nummer[2] * 1.05, 0], textBild(String(d.nummer || '10'), 400, '#ffffff', 700)); }
+      else { setze([...F.jungs, F.jungs[2] * .2, 0], fest.jungs); setze([...F.name, F.name[2] * (d && d.rueckname ? .3 : .2), 0], textBild(rueckName(d), 120, '#ffffff', 700)); setze([...F.nummer, F.nummer[2] * 1.05, 0], textBild(rueckNummer(d), 400, '#ffffff', 700)); }
       Object.entries(logos).forEach(([k, L]) => {if(k.startsWith('aermel_'))return;const b=d.belegung[k];setze(F[k],L,0,0,kl(+b.groesse||1,.5,1.5)*.92);});
       // Schattierung: Helligkeit des Fotos unter dem Druck übernehmen (Falten, Licht)
       const G = document.createElement('canvas'); G.width = A.width; G.height = A.height; const g = G.getContext('2d'); g.drawImage(img, 0, 0, A.width, A.height);
