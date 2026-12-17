@@ -1593,7 +1593,7 @@ window.REISE_TRIKOT=(()=>{
     if(art!=='anzug')benoetigt.push(['TRIKOT3D','trikot3d.js']);
     for(const [name,datei] of benoetigt){
       if(vorhanden(name))continue;
-      if(!module.has(name))module.set(name,new Promise((ok,nein)=>{ const s=document.createElement('script'); s.src=datei+'?v=beta-0.99.340';
+      if(!module.has(name))module.set(name,new Promise((ok,nein)=>{ const s=document.createElement('script'); s.src=datei+'?v=beta-0.99.341';
         s.onload=()=>vorhanden(name)?ok():nein(new Error('Vorschaumodul fehlt')); s.onerror=()=>nein(new Error('Vorschaumodul nicht erreichbar'));
         document.head.appendChild(s); }).catch(e=>{module.delete(name);throw e;}));
       await module.get(name);
@@ -1718,7 +1718,7 @@ window.REISE_TRIKOT=(()=>{
       f.putzen=()=>{v.removeEventListener('playing',lief);v.removeEventListener('error',fehler);v.removeEventListener('volumechange',stumm);};
       const p=typeof g.getComputedStyle==='function'?g.getComputedStyle(f.el).position:f.el.style.position;
       if(!p||p==='static'){f.el.style.setProperty('position','relative');f.positionGesetzt=true;}
-      status(f,'laden');f.el.appendChild(v);v.src=f.quelle;
+      status(f,'laden');f.el.appendChild(v);v.src=g.Capacitor?.isNativePlatform?.() && f.quelle.startsWith('partner/') ? 'https://svbsc.kaderwerk.pro/'+f.quelle : f.quelle;
       try{
         const gestartet=v.play();
         if(gestartet&&typeof gestartet.then==='function')gestartet.then(()=>{

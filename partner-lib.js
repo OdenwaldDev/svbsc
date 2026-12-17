@@ -2633,7 +2633,7 @@ PLIB.rechnungPdf=function(jsPDF,R,vd,V){
     }
     const v=element('video');v.muted=true;v.loop=true;v.playsInline=true;v.tabIndex=-1;v.disablePictureInPicture=true;
     v.setAttribute('muted','');v.setAttribute('playsinline','');v.poster='partner/'+name+'.webp';
-    const quelle='partner/'+name+'.mp4';
+    const quelle=(root.Capacitor?.isNativePlatform?.()?'https://svbsc.kaderwerk.pro/':'')+'partner/'+name+'.mp4';
     if(spaet&&typeof IntersectionObserver==='function'){
       v.preload='none';v.dataset.film=quelle;
       new IntersectionObserver(l=>l.forEach(x=>{

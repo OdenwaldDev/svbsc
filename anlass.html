@@ -1464,7 +1464,7 @@ const LOGO = (() => {
       f.putzen=()=>{v.removeEventListener('playing',lief);v.removeEventListener('error',fehler);v.removeEventListener('volumechange',stumm);};
       const p=typeof g.getComputedStyle==='function'?g.getComputedStyle(f.el).position:f.el.style.position;
       if(!p||p==='static'){f.el.style.setProperty('position','relative');f.positionGesetzt=true;}
-      status(f,'laden');f.el.appendChild(v);v.src=f.quelle;
+      status(f,'laden');f.el.appendChild(v);v.src=g.Capacitor?.isNativePlatform?.() && f.quelle.startsWith('partner/') ? 'https://svbsc.kaderwerk.pro/'+f.quelle : f.quelle;
       try{
         const gestartet=v.play();
         if(gestartet&&typeof gestartet.then==='function')gestartet.then(()=>{
