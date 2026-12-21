@@ -1680,6 +1680,29 @@ function sJa(){ const d=D.ja||{};
     <p class="a-klein auf" style="--v:6">Eure Antwort geht an das Partner-Team des SV/BSC Mörlenbach. Fest vereinbart ist damit noch nichts.${A.mehr?` <a href="partner.html?reise=0#${esc(A.mehr)}">Impressum und Datenschutz</a> stehen unten auf unserer Partnerseite.`:''}</p></div><div class="final" id="jaNach" hidden></div></div>`}; }
 
 /* ---------- Ablauf ---------- */
+function folienWischen(flaeche,links,rechts){
+  let start;
+  flaeche.addEventListener('touchstart',e=>{
+    start=null;
+    if(e.touches.length!==1||e.target.closest('button,a,input,select,textarea,video,[contenteditable]'))return;
+    const t=e.touches[0];
+    if(t.clientX<22||t.clientX>innerWidth-22)return;
+    for(let n=e.target;n;n=n.parentElement){
+      if(n.scrollWidth>n.clientWidth+3&&/auto|scroll/.test(getComputedStyle(n).overflowX))return;
+      if(n===flaeche)break;
+    }
+    start=t;
+  },{passive:true});
+  flaeche.addEventListener('touchcancel',()=>{start=null;},{passive:true});
+  flaeche.addEventListener('touchend',e=>{
+    const s=start;start=null;
+    if(!s||e.touches.length||e.defaultPrevented)return;
+    const t=e.changedTouches[0],x=s.clientX-t.clientX;
+    if(s.identifier!==t.identifier||Math.abs(x)<Math.max(46,Math.abs(s.clientY-t.clientY)*1.8))return;
+    const b=x>0?rechts:links;
+    if(!b.disabled&&b.getClientRects().length)b.click();
+  },{passive:true});
+}
 function weiterStand(){ const s=SZ[S.i].s; weiterB.disabled=s==='start'||s==='ja'||s==='leer'; weiterB.textContent=SZ[S.i+1]&&SZ[S.i+1].s==='ja'?'Zur Antwort':'Weiter'; }
 function geh(n){ if(n<0||n>=SZ.length)return; clearTimeout(satzT); S.i=n; const sz=SZ[n], el=$$('.szene',haupt);
   film.dataset.s=sz.s; ['dicht','licht'].forEach(k=>{ if(sz[k])film.dataset[k]='1'; else delete film.dataset[k]; });
@@ -1820,6 +1843,7 @@ function redaktion(daten){
     if(ziel){weiter(Number(ziel.dataset.kapitel));(zur.disabled?vor:zur).focus({preventScroll:true});}
   });
   if(stadion)stadionBedienen(deck,richtung=>richtung===1?weiter(aktuell+1):zurueck());
+  else folienWischen(deck,vor,zur);
   vor.onclick=zurueck; zur.onclick=()=>weiter(aktuell+1);
   document.addEventListener('keydown',e=>{
     if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
@@ -1862,6 +1886,7 @@ async function los(){
   if(A.antwort&&A.antwort.dabei==='ja'){ S.idee=A.antwort.idee||null; (A.antwort.zusaetze||[]).forEach(k=>S.extras.add(k));
     $$('[data-idee]',haupt).forEach(b=>b.setAttribute('aria-pressed',b.dataset.idee===S.idee));
     $$('[data-ex]',haupt).forEach(b=>{ const an=S.extras.has(b.dataset.ex); b.classList.toggle('drin',an); b.setAttribute('aria-pressed',an); if(an)$('.ex-k',b).textContent='Wieder raus'; }); }
+  folienWischen(haupt,zurB,weiterB);
   haupt.addEventListener('click',klick);
   haupt.addEventListener('submit',e=>{ if(e.target.id!=='fragF')return; e.preventDefault(); const n=$('#fragT').value.trim(); if(n.length<3){ const f=$('#jaFehler'); f.textContent='Bitte schreibt eure Frage dazu.'; f.hidden=false; return; } senden({dabei:'frage',nachricht:n},$('button',e.target)); });
   weiterB.addEventListener('click',weiter); zurB.addEventListener('click',zurueck);
