@@ -4345,8 +4345,30 @@ window.BANDEN_MISCHSATZ = (() => {
     const width=Math.ceil(markenBreite+spalt+wortBreite);
     return {svg:BD_RENDER.vectorSVG({width,height:hoehe,paths}),nachgezeichnet:!a.vector};
   }
+  // Vermessene Originalkonturen. Nur für die per SHA-256 erkannte Kohl-Datei.
+  function kohlBreit(){
+    const paths=[];
+    const form=(d,fill=blau)=>paths.push({d,fill,stroke:'none',strokeWidth:0,opacity:1,rule:'evenodd'});
+    form('M0 118H85V179L141 118H249L163 214L256 355H145L102 287L85 305V355H0Z');
+    form('M469 237C469 308.8 410.8 367 339 367S209 308.8 209 237S267.2 107 339 107S469 165.2 469 237Z');
+    form('M476 118H574V202H620V118H713V355H620V278H574V355H476Z');
+    form('M730 118H820V287H900V355H730Z');
+    form('M477 13H503L355 317L330 283L258 418H229L324 234L352 272Z');
+    form('M480 18H496L355.5 308L329 274L255 413H236L325 243L352.5 281Z','#fecb66');
+    // Elektro im Originalduktus. E und K mit identischer Versalhöhe und Grundlinie.
+    const f=237/94,neigung=(496-355.5)/(308-18);
+    const buchstabe=(x,d)=>form(BD_SVGPATH(d).matrix([f,0,-neigung*f,f,977+x*f+237*neigung,118]).round(3).toString());
+    buchstabe(0,'M7 0H41C50 0 50 14 41 14H13V35H39C48 35 48 49 39 49H13V80H41C50 80 50 94 41 94H7Q0 94 0 87V7Q0 0 7 0Z');
+    buchstabe(56,'M0 3C0 -5 12 -5 12 3V88C12 97 0 97 0 88Z');
+    buchstabe(77,'M13 69C14 84 27 86 39 77C45 73 52 82 45 87C26 104 0 94 0 65C0 47 10 34 25 34C41 34 50 47 50 61Q50 69 43 69ZM13 57H37C35 41 16 41 13 57Z');
+    buchstabe(136,'M0 3C0 -5 13 -5 13 3V56L36 36C43 30 51 39 45 45L24 63L47 84C54 91 44 99 37 93L13 70V88C13 97 0 97 0 88Z');
+    buchstabe(191,'M8 18C8 9 20 9 20 18V35H25C33 35 33 47 25 47H20V88C20 97 8 97 8 88V47H5C-3 47 -3 35 5 35H8Z');
+    buchstabe(228,'M0 41C0 33 10 32 12 39Q19 33 28 35C36 37 34 48 27 47Q13 46 13 61V88C13 97 0 97 0 88Z');
+    buchstabe(264,'M28 34C45 34 56 47 56 64.5S45 95 28 95S0 82 0 64.5S11 34 28 34ZM28 46C18 46 13 54 13 64.5S18 83 28 83S43 75 43 64.5S38 46 28 46Z');
+    return {svg:BD_RENDER.vectorSVG({width:1844,height:429,paths}),nachgezeichnet:true};
+  }
   // Häufigkeit nach Fläche, nicht nach Anzahl der Vektorpfade.
-  async function automatisch(src,doppel=false,firma='',archiv=false) {
+  async function automatisch(src,doppel=false,firma='',archiv=false,block=false) {
     const a=await arbeitsbild(src);
     let c=a.canvas;
     if(a.vector){
@@ -4397,6 +4419,7 @@ window.BANDEN_MISCHSATZ = (() => {
       elektro=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')===
         '27d18327c0a4dde63c20741048663303f1a551638c816ecf0badf19cbe9afa08';
     }
+    if(elektro&&!block)return kohlBreit();
     let v=a.vector;
     if(!v){
       const flach=document.createElement('canvas');
@@ -4549,11 +4572,15 @@ const BANDEN_CI = (() => {
     if(opt.hash&&opt.doppel&&modus==='mix'&&!opt.zeichen){
       const neu=await motiv(key,src,modus,{...opt,hash:null});
       if(neu.svg&&await hash(neu.svg)===opt.hash)return neu;
+      if(!key){
+        const block=await motiv(key,src,modus,{...opt,hash:null,block:true});
+        if(block.svg&&await hash(block.svg)===opt.hash)return block;
+      }
       const alt=await motiv(key,src,modus,{...opt,hash:null,archiv:true});
       if(alt.svg&&await hash(alt.svg)===opt.hash)return alt;
       return neu;
     }
-    const signatur=JSON.stringify([key,src,modus,opt.firma,opt.zeichen,!!opt.doppel,!!opt.archiv]);
+    const signatur=JSON.stringify([key,src,modus,opt.firma,opt.zeichen,!!opt.doppel,!!opt.archiv,!!opt.block]);
     if(marken.has(signatur))return marken.get(signatur);
     const laden=(async()=>{
       if(key) {
@@ -4568,7 +4595,7 @@ const BANDEN_CI = (() => {
       }
       if(!src)throw Error('Für diesen Platz fehlt ein Firmenlogo.');
       if(modus==='mix'||modus==='ci'&&opt.zeichen){
-        const m=opt.zeichen?await BANDEN_MISCHSATZ.svg(src,opt.firma,opt.zeichen,modus):await BANDEN_MISCHSATZ.automatisch(src,opt.doppel,opt.firma,opt.archiv);
+        const m=opt.zeichen?await BANDEN_MISCHSATZ.svg(src,opt.firma,opt.zeichen,modus):await BANDEN_MISCHSATZ.automatisch(src,opt.doppel,opt.firma,opt.archiv,opt.block);
         if(m.png)return {img:await bild(m.png),vektor:false,hinweis:m.hinweis};
         return {...m,img:await svgBild(m.svg),vektor:true};
       }
