@@ -4307,12 +4307,12 @@ window.BANDEN_MISCHSATZ = (() => {
     const path=font.getPath(name,0,0,140), b=path.getBoundingBox();
     return {d:path.toPathData(3),x:b.x1,y:b.y1,w:b.x2-b.x1,h:b.y2-b.y1};
   }
-  async function svg(src, firma, zeichen, modus='mix', kurz=false) {
+  async function svg(src, firma, zeichen, modus='mix', kurz=false,vorlage=null) {
     if (!['ci','mix'].includes(modus)) throw Error('Diese Fassung ist für die getrennte Bildmarke nicht verfügbar.');
     const name=String(firma||'').trim().replace(/\s+/g,' ');
     if (!name || name.length>180) throw Error('Bitte einen lesbaren Firmennamen hinterlegen.');
     const a=await arbeitsbild(src), rect=rechteck(a,zeichen);
-    const [marke] = await Promise.all([a.vector ? auswahl(a.vector,rect) : kontur(a.canvas,rect), BD_RENDER.loadFonts()]);
+    const [marke] = await Promise.all([vorlage||(a.vector ? auswahl(a.vector,rect) : kontur(a.canvas,rect)), BD_RENDER.loadFonts()]);
     if(kurz&&name.includes(' ')&&schrift(name).w/schrift(name).h>6){
       const teile=name.split(' ');
       const zeilen=teile.slice(1).map((_,i)=>[schrift(teile.slice(0,i+1).join(' ')),schrift(teile.slice(i+1).join(' '))])
@@ -4346,7 +4346,7 @@ window.BANDEN_MISCHSATZ = (() => {
     return {svg:BD_RENDER.vectorSVG({width,height:hoehe,paths}),nachgezeichnet:!a.vector};
   }
   // Vermessene Originalkonturen. Nur für die per SHA-256 erkannte Kohl-Datei.
-  function kohlBreit(){
+  function kohlBreit(kurz=false){
     const paths=[];
     const form=(d,fill=blau)=>paths.push({d,fill,stroke:'none',strokeWidth:0,opacity:1,rule:'evenodd'});
     form('M0 118H85V179L141 118H249L163 214L256 355H145L102 287L85 305V355H0Z');
@@ -4357,7 +4357,7 @@ window.BANDEN_MISCHSATZ = (() => {
     form('M480 18H496L355.5 308L329 274L255 413H236L325 243L352.5 281Z','#fecb66');
     // Elektro im Originalduktus. E und K mit identischer Versalhöhe und Grundlinie.
     const f=237/94,neigung=(496-355.5)/(308-18);
-    const buchstabe=(x,d)=>form(BD_SVGPATH(d).matrix([f,0,-neigung*f,f,977+x*f+237*neigung,118]).round(3).toString());
+    const buchstabe=(x,d)=>form(BD_SVGPATH(d).matrix(kurz?[.93,0,-.245,1,527+x*.93,15]:[f,0,-neigung*f,f,977+x*f+237*neigung,118]).round(3).toString());
     buchstabe(0,'M7 0H41C50 0 50 14 41 14H13V35H39C48 35 48 49 39 49H13V80H41C50 80 50 94 41 94H7Q0 94 0 87V7Q0 0 7 0Z');
     buchstabe(56,'M0 3C0 -5 12 -5 12 3V88C12 97 0 97 0 88Z');
     buchstabe(77,'M13 69C14 84 27 86 39 77C45 73 52 82 45 87C26 104 0 94 0 65C0 47 10 34 25 34C41 34 50 47 50 61Q50 69 43 69ZM13 57H37C35 41 16 41 13 57Z');
@@ -4365,11 +4365,25 @@ window.BANDEN_MISCHSATZ = (() => {
     buchstabe(191,'M8 18C8 9 20 9 20 18V35H25C33 35 33 47 25 47H20V88C20 97 8 97 8 88V47H5C-3 47 -3 35 5 35H8Z');
     buchstabe(228,'M0 41C0 33 10 32 12 39Q19 33 28 35C36 37 34 48 27 47Q13 46 13 61V88C13 97 0 97 0 88Z');
     buchstabe(264,'M28 34C45 34 56 47 56 64.5S45 95 28 95S0 82 0 64.5S11 34 28 34ZM28 46C18 46 13 54 13 64.5S18 83 28 83S43 75 43 64.5S38 46 28 46Z');
-    return {svg:BD_RENDER.vectorSVG({width:1844,height:429,paths}),nachgezeichnet:true};
+    return {svg:BD_RENDER.vectorSVG({width:kurz?900:1844,height:429,paths}),nachgezeichnet:true};
   }
   // Häufigkeit nach Fläche, nicht nach Anzahl der Vektorpfade.
   async function automatisch(src,doppel=false,firma='',archiv=false,block=false) {
     const a=await arbeitsbild(src);
+    let elektro=false;
+    if(!archiv&&a.canvas&&/^data:image\/png;base64,/i.test(src)&&globalThis.crypto?.subtle){
+      const bytes=Uint8Array.from(atob(src.split(',')[1]),ch=>ch.charCodeAt(0));
+      const digest=await crypto.subtle.digest('SHA-256',bytes);
+      const id=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
+      elektro=id==='27d18327c0a4dde63c20741048663303f1a551638c816ecf0badf19cbe9afa08';
+      if(elektro&&!block)return kohlBreit(!doppel);
+      if(firma&&!block&&id==='208500b579ca5b0265b93f92f52a4f61628daedbd91933abaafe456d08e0bce1'){
+        const d='M0 0H190C248.54 0 296 47.46 296 106V360Z';
+        const paths=[d,BD_SVGPATH(d).matrix([-1,0,0,1,646,0]).toString()].map(d=>({
+          d,fill:'#899778',stroke:'none',strokeWidth:0,opacity:1,rule:'nonzero'}));
+        return svg(src,firma,[0,0,10000,10000],'mix',!doppel,{x:0,y:0,w:646,h:360,paths});
+      }
+    }
     let c=a.canvas;
     if(a.vector){
       const im=new Image();im.src=a.src;await im.decode();
@@ -4411,15 +4425,6 @@ window.BANDEN_MISCHSATZ = (() => {
       const h=ton(...rgb);
       return h>=0&&akzent&&nah(h,akzent.h)?s:blau;
     };
-    // Nur für die geprüfte Originaldatei. Das kleine Wort über dem H wird rechts neu gesetzt.
-    let elektro=false;
-    if(doppel&&!archiv&&a.canvas&&/^data:image\/png;base64,/i.test(src)&&globalThis.crypto?.subtle){
-      const bytes=Uint8Array.from(atob(src.split(',')[1]),ch=>ch.charCodeAt(0));
-      const digest=await crypto.subtle.digest('SHA-256',bytes);
-      elektro=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')===
-        '27d18327c0a4dde63c20741048663303f1a551638c816ecf0badf19cbe9afa08';
-    }
-    if(elektro&&!block)return kohlBreit();
     let v=a.vector;
     if(!v){
       const flach=document.createElement('canvas');
@@ -4569,10 +4574,10 @@ const BANDEN_CI = (() => {
     return m==='ci'&&!vorbereitet&&!s.markenschluessel&&!optionen(s).zeichen?'Gesamtes Logo in Vereinsblau. Für einen neu gesetzten Namen wähle das Bildzeichen.':hinweise[m];
   }
   async function motiv(key,src,modus='ci',opt={}) {
-    if(opt.hash&&opt.doppel&&modus==='mix'&&!opt.zeichen){
+    if(opt.hash&&modus==='mix'&&!opt.zeichen){
       const neu=await motiv(key,src,modus,{...opt,hash:null});
       if(neu.svg&&await hash(neu.svg)===opt.hash)return neu;
-      if(!key){
+      if(!key&&opt.doppel){
         const block=await motiv(key,src,modus,{...opt,hash:null,block:true});
         if(block.svg&&await hash(block.svg)===opt.hash)return block;
       }
