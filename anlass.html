@@ -1221,7 +1221,7 @@ body.ed-aktiv{--ed-dunkel:#101b2b;--ed-hell:#f4efe4;--ed-akzent:#e99952;display:
   <div class="strahl s1"></div><div class="strahl s2"></div>
 
   <header class="top">
-    <img class="wappen" src="partner/r-svbsc.png" alt="SV/BSC Mörlenbach" width="480" height="273" draggable="false">
+    <img class="wappen" src="partner/svbsc.png" alt="SV/BSC Mörlenbach" width="480" height="273" draggable="false">
     <span class="fuer" id="fuer"></span>
   </header>
 
@@ -1648,7 +1648,7 @@ function sWorum(){ const z=D.saetze||[]; if(!z.length)return null;
 const TAB_T={app:'In der Challenge-App',insta:'Auf Instagram',heft:'Im Stadionheft',ehrung:'Bei der Siegerehrung',bande:'An der Bande'};
 function sAuftritt(){ const a=D.auftritt; if(!a||!(a.tabs||[]).length)return null; const akt=esc(a.aktion||A.titel), zeit=esc(a.zeitraum||'');
   const bild={
-    app:()=>`<div class="m-kopf"><img src="partner/r-svbsc.png" alt=""><b>${akt}</b><span>${zeit}</span></div><div class="m-praes"><small>präsentiert von</small>${lg('orig')}</div><div class="m-rechts">${a.ziel?`<div class="m-ziel"><span>Gemeinsames Ziel</span><b>${esc(a.ziel)}</b><i><u></u></i></div>`:''}<div class="m-rang"><i><b>1</b><u></u></i><i><b>2</b><u></u></i><i><b>3</b><u></u></i></div></div>`,
+    app:()=>`<div class="m-kopf"><img src="partner/svbsc.png" alt=""><b>${akt}</b><span>${zeit}</span></div><div class="m-praes"><small>präsentiert von</small>${lg('orig')}</div><div class="m-rechts">${a.ziel?`<div class="m-ziel"><span>Gemeinsames Ziel</span><b>${esc(a.ziel)}</b><i><u></u></i></div>`:''}<div class="m-rang"><i><b>1</b><u></u></i><i><b>2</b><u></u></i><i><b>3</b><u></u></i></div></div>`,
     insta:()=>`<div class="post"><small>${zeit}</small><b>${akt}</b><div class="p-fuss"><span>präsentiert von</span>${lg('navy')}</div></div><div class="p-text"><b>SV/BSC Mörlenbach</b><u></u><u></u><u class="k"></u><div class="p-drei"><i>Ankündigung</i><i>Zwischenbilanz</i><i>Abschluss</i></div></div>`,
     heft:()=>`<div class="seite l"><small>Doppelpass · unser Stadionheft</small><b>${akt}</b><u></u><u></u><u></u><u></u><u class="k"></u><u></u><u></u><u class="k"></u></div><div class="seite r"><small>Anzeige</small>${lg('orig')}</div>`,
     ehrung:()=>`<img src="partner/r-rauch.webp" alt=""><div class="e-in"><small>Siegerehrung · ${akt}</small><span>präsentiert von</span>${lg('weiss')}</div>`,
@@ -1806,7 +1806,7 @@ function redaktion(daten){
   const nav=document.createElement('nav');
   nav.className='ed-nav';
   nav.setAttribute('aria-label','Präsentation durchblättern');
-  nav.innerHTML='<img src="partner/r-svbsc.png" alt="SV/BSC Mörlenbach"><span class="ed-partner">'+esc(A.firma)+'</span><div class="ed-controls"><button type="button" aria-label="Vorherige Folie">←</button><span class="ed-stand" aria-live="polite" aria-atomic="true"></span><button type="button" aria-label="Nächste Folie">→</button></div>';
+  nav.innerHTML='<img src="partner/svbsc.png" alt="SV/BSC Mörlenbach"><span class="ed-partner">'+esc(A.firma)+'</span><div class="ed-controls"><button type="button" aria-label="Vorherige Folie">←</button><span class="ed-stand" aria-live="polite" aria-atomic="true"></span><button type="button" aria-label="Nächste Folie">→</button></div>';
   if(stadion){
     nav.classList.add('sf-nav');
     nav.querySelector('[aria-label="Nächste Folie"]').innerHTML='<span class="sf-weitertext">Weiter</span> <span aria-hidden="true">→</span>';

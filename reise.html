@@ -1349,7 +1349,7 @@ html.zeiger .spot{opacity:1}
   <div class="spot" aria-hidden="true"></div>
 
   <header class="top">
-    <img class="wappen" id="wappen" src="partner/r-svbsc.png" alt="SV/BSC Mörlenbach" width="480" height="273" draggable="false">
+    <img class="wappen" id="wappen" src="partner/svbsc.png" alt="SV/BSC Mörlenbach" width="480" height="273" draggable="false">
     <button id="reiseAngebot" class="reise-angebot" type="button" hidden>Zum Angebot</button>
     <button id="bewegungB" class="film-knopf" type="button" hidden>Video pausieren</button>
     <button id="tonB" type="button" aria-pressed="false" aria-label="Ton an oder aus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="w1" d="M16.5 9a4 4 0 0 1 0 6"/><path class="w2" d="M19 6.5a8 8 0 0 1 0 11"/><path class="x" d="M17 10l4 4M21 10l-4 4"/></svg></button>
@@ -1490,7 +1490,7 @@ html.zeiger .spot{opacity:1}
       <div class="wimpel-b">
         <p class="eyebrow auf">Das haben wir von euch gehört</p>
         <div class="gehoert auf" style="--v:1" id="gehoert"></div>
-        <div class="wimpel" id="wimpel"><div class="stange"></div><div class="tuch"><img src="partner/r-svbsc.png" alt="" width="480" height="273"><small id="wJahr">Saison 2027/28</small><b id="wTitel">Partner</b><span data-name data-leer="Für euch">Für euch</span></div></div>
+        <div class="wimpel" id="wimpel"><div class="stange"></div><div class="tuch"><img src="partner/svbsc.png" alt="" width="480" height="273"><small id="wJahr">Saison 2027/28</small><b id="wTitel">Partner</b><span data-name data-leer="Für euch">Für euch</span></div></div>
         <p class="wimpel-t auf" style="--v:22" id="wText"></p>
         <div class="stimmt auf" style="--v:27"><button class="knopf" type="button" id="zeigB">Stimmt so. Zeigt uns, was passt.</button><button class="zeile leise" type="button" id="nichtB">Nicht ganz. Noch mal zurück.</button></div>
       </div>
@@ -1593,7 +1593,7 @@ window.REISE_TRIKOT=(()=>{
     if(art!=='anzug')benoetigt.push(['TRIKOT3D','trikot3d.js']);
     for(const [name,datei] of benoetigt){
       if(vorhanden(name))continue;
-      if(!module.has(name))module.set(name,new Promise((ok,nein)=>{ const s=document.createElement('script'); s.src=datei+'?v=beta-0.99.917';
+      if(!module.has(name))module.set(name,new Promise((ok,nein)=>{ const s=document.createElement('script'); s.src=datei+'?v=beta-0.99.918';
         s.onload=()=>vorhanden(name)?ok():nein(new Error('Vorschaumodul fehlt')); s.onerror=()=>nein(new Error('Vorschaumodul nicht erreichbar'));
         document.head.appendChild(s); }).catch(e=>{module.delete(name);throw e;}));
       await module.get(name);
@@ -2011,7 +2011,7 @@ let KLEIDUNG='trikot',ANZUG_STAND=null,ANZUG_BILDER=null,ANZUG_ANFRAGE=null,ANZU
 function trikotHtml(){ return '<div class="bild trikot-nah" data-trikot-vorschau><img hidden alt="Euer Logo auf dem Ärmel"><span class="trikot-platzhalter">'+esc(S.name||'Euer Name')+'</span><small class="trikot-seite">Ärmel · Gestaltungsvorschau</small></div>'; }
 function anzugHtml(angebot=false){return '<div class="bild anzug-nah" data-anzug-vorschau data-anzug-angebot="'+(angebot?'1':'0')+'"><img hidden alt="Euer schwarzes Logo auf dem Trainingsanzug"><span class="trikot-platzhalter">'+esc(S.name||'Euer Name')+'</span><small class="trikot-seite">Trainingsanzug · Gestaltungsvorschau</small></div>';}
 function trikotGanzHtml(){if(KLEIDUNG==='anzug')return anzugHtml();return '<div class="trikot-gesamt" data-trikot-gesamt><img hidden alt="Das ganze Trikot mit eurem Logo auf dem Ärmel"><span class="trikot-platzhalter">Trikotvorschau wird geladen.</span></div>';}
-function spieltagHtml(){return '<div class="spieltag-karte"><div class="spieltag-kopf"><img src="partner/r-svbsc.png" alt="SV/BSC Mörlenbach"><span>Heimspiel<br><small>Saison 2027/28</small></span></div><div class="spieltag-foto" aria-hidden="true"><img src="partner/stadion-original-nord.jpg" alt=""></div><div class="spieltag-in"><small>Unser Partner des Tages</small><div class="spieltag-marke">'+(MARKE?.original?'<img src="'+esc(MARKE.original)+'" alt="'+esc(S.name||'Euer Logo')+'">':'<b>'+esc(S.name||'Euer Name')+'</b>')+'</div><p>Ein Heimspiel in eurem Namen.</p></div><div class="spieltag-fuss"><span>Euer Heimspiel</span><small>Gestaltungsvorschau</small></div></div>';}
+function spieltagHtml(){return '<div class="spieltag-karte"><div class="spieltag-kopf"><img src="partner/svbsc.png" alt="SV/BSC Mörlenbach"><span>Heimspiel<br><small>Saison 2027/28</small></span></div><div class="spieltag-foto" aria-hidden="true"><img src="partner/stadion-original-nord.jpg" alt=""></div><div class="spieltag-in"><small>Unser Partner des Tages</small><div class="spieltag-marke">'+(MARKE?.original?'<img src="'+esc(MARKE.original)+'" alt="'+esc(S.name||'Euer Logo')+'">':'<b>'+esc(S.name||'Euer Name')+'</b>')+'</div><p>Ein Heimspiel in eurem Namen.</p></div><div class="spieltag-fuss"><span>Euer Heimspiel</span><small>Gestaltungsvorschau</small></div></div>';}
 function spieltagSetz(){const key=JSON.stringify([S.name,MARKE?.original||'']);$$('[data-spieltag]').forEach(e=>{if(e.dataset.marke===key)return;e.dataset.marke=key;e.innerHTML=spieltagHtml();});}
 function trikotSetz(){
   if(!['buehne','extras','ja'].includes(ORD[S.i]))return;
