@@ -1641,7 +1641,7 @@ const lg=(art,kl)=>LG[art]?`<img class="lg ${kl||''}" src="${LG[art]}" alt="Logo
 function sStart(){ const s=D.start||{}, z=(s.zeilen&&s.zeilen.length?s.zeilen:[A.titel]).slice(0,3);
   const h=z.map((t,i)=>i<z.length-1?`<span class="z"><span>${esc(t)}</span></span>`:`<span class="z"><span class="rot"><em>${esc(t)}</em><svg class="strich" viewBox="0 0 400 20" preserveAspectRatio="none" aria-hidden="true"><path d="M4 12 C 90 2, 180 18, 260 9 S 370 6, 396 11"/></svg></span></span>`).join('');
   const karte=LG.orig?`<figure class="foto-karte lg"><img src="${LG.orig}" alt="Logo ${esc(A.firma)}"><figcaption>Für ${esc(A.firma)}.</figcaption></figure>`
-    :`<figure class="foto-karte"><img src="partner/r-hero.webp" alt="Die Mannschaft im Kreis vor dem Anpfiff" width="1400" height="1068"><figcaption>Für ${esc(A.firma)}.</figcaption></figure>`;
+    :`<figure class="foto-karte"><img src="partner/hero.webp" alt="Die Mannschaft im Kreis vor dem Anpfiff" width="1400" height="1068"><figcaption>Für ${esc(A.firma)}.</figcaption></figure>`;
   return {s:'start',hg:'nacht',licht:1,html:`${karte}<div class="in start-in"><div><p class="eyebrow">${esc(s.eyebrow||A.titel)}</p><h1>${h}</h1>${s.text?`<p class="start-t">${mk(s.text)}</p>`:''}<button class="knopf a-los" type="button" id="losB">Los${PFEIL}</button></div></div>`}; }
 function sWorum(){ const z=D.saetze||[]; if(!z.length)return null;
   return {s:'worum',hg:'nacht',dicht:1,html:`<div class="in"><div class="streifen">${z.map((t,i)=>`<p class="fz">${mk(t)}${i===z.length-1&&D.hand?`<span class="hand">${esc(D.hand)}</span>`:''}</p>`).join('')}</div><div class="takte" aria-hidden="true">${z.map(()=>'<i></i>').join('')}</div></div>`}; }
