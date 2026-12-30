@@ -76,7 +76,7 @@
   // ---------- Welten ----------
   const WELT={
     jugend:{k:'Jugend',titel:'Unsere Jugend',text:'Von den Minikickern bis zur A-Jugend trainiert jede Mannschaft unter der Woche und spielt am Wochenende. Euer Beitrag kommt direkt bei den Kindern an, zum Beispiel als neuer Trikotsatz für eine Mannschaft.',teaser:'Trikots, Bälle und Trainer für die Kinder.'},
-    erste:{k:'Die Erste',titel:'Erste Mannschaft',text:'Die Erste ist die Mannschaft, über die im Ort gesprochen wird. Euer Name ist bei jedem Heimspiel dabei, auf dem Trikot oder an der Bande, und später auf den Fotos.',bild:'partner/hero.jpg',pos:'center 40%',alt:'Die Erste des SV/BSC Mörlenbach',teaser:'Trikot und Bande bei jedem Heimspiel.'},
+    erste:{k:'Die Erste',titel:'Erste Mannschaft',text:'Die Erste ist die Mannschaft, über die im Ort gesprochen wird. Euer Name ist bei jedem Heimspiel dabei, auf dem Trikot oder an der Bande, und später auf den Fotos.',bild:'partner/hero.webp',pos:'center 40%',alt:'Die Erste des SV/BSC Mörlenbach',teaser:'Trikot und Bande bei jedem Heimspiel.'},
     zweite:{k:'Die Zweite',titel:'Zweite Mannschaft',text:'In der Zweiten spielen Männer, die tagsüber arbeiten und abends zum Training kommen. Dazu kommen Spieler aus der A-Jugend, die hier ihre ersten Spiele bei den Herren machen.',teaser:'Trikot und Ärmel der Zweiten.'},
     events:{k:'Zeltlager und Turniere',titel:'Zeltlager und Turniere',text:'Zeltlager, Ferienspiele und Turniere der Jugend. Euer Banner hängt dort, wo an diesen Tagen alle zusammenkommen: Kinder, Eltern und Trainer.',teaser:'Zeltlager, Ferienspiele und Turniere.'},
     verein:{k:'Der ganze Verein',titel:'Der ganze Verein',text:'Mit einem Paket steht ihr hinter dem ganzen Verein, von den Minikickern bis zur Ersten. Je nach Paket gehören eine eigene Bande, Karten für die Heimspiele und der Partnerabend dazu.',teaser:'Vier Pakete für die Saison 2027/28.'}};
@@ -420,7 +420,7 @@
 <div id="live" class="nur-sr" aria-live="polite"></div>
 ${demo()?'<div class="demo">Probeansicht zum Durchklicken. Hier wird nichts gespeichert und nichts verschickt. <button type="button" id="probeNeu">Probe neu starten</button></div>':''}
 <section class="hero" id="start">
-  <figure class="hero-b"><picture><source srcset="partner/jugend.webp" type="image/webp"><img src="partner/jugend.jpg" alt="Jugendspieler des SV/BSC Mörlenbach im Kreis" fetchpriority="high" width="800" height="1200"></picture></figure>
+  <figure class="hero-b"><picture><source srcset="partner/jugend.webp" type="image/webp"><img src="partner/jugend.webp" alt="Jugendspieler des SV/BSC Mörlenbach im Kreis" fetchpriority="high" width="800" height="1200"></picture></figure>
   <div class="hero-in"><div class="hero-t">
     <div class="hero-f">${dk.logo?`<img class="hero-w" src="${WAPPEN}" width="320" height="182" alt="SV/BSC Mörlenbach"><span class="und">und</span><span class="top-p${dk.logo_hell===false?' dk':''}">${logoImg()}</span>`:`<span>Für ${esc(dk.firma||kurz)}</span>`}</div>
     <h1 id="heroH">${heroTitel()}</h1>
@@ -927,7 +927,7 @@ ${projektHtml(P)}<section class="sec" id="verein"><div class="ww">
   const imKorb=(key,m)=>S.korb.some(e=>e.key===key&&(e.mannschaft||null)===(m||null));
 
   // ---------- Bereiche: wischbare Karten im Verein ----------
-  const FOTO={events:{bild:'partner/zeltlager.jpg',pos:'center 62%',alt:'Lagerfeuer beim Zeltlager der Jugend des SV/BSC Mörlenbach'},jugend:{bild:'partner/jugend.jpg',pos:'center 78%',alt:'Jugendspieler des SV/BSC Mörlenbach'},erste:{bild:'partner/hero.jpg',pos:'center 40%',alt:'Die Erste des SV/BSC Mörlenbach'}};
+  const FOTO={events:{bild:'partner/zeltlager.jpg',pos:'center 62%',alt:'Lagerfeuer beim Zeltlager der Jugend des SV/BSC Mörlenbach'},jugend:{bild:'partner/jugend.webp',pos:'center 78%',alt:'Jugendspieler des SV/BSC Mörlenbach'},erste:{bild:'partner/hero.webp',pos:'center 40%',alt:'Die Erste des SV/BSC Mörlenbach'}};
   function weltReihenfolge(){ const alle=Object.keys(WELT).filter(w=>L.some(l=>l.bereich===w&&!['spende','sonstiges'].includes(l.art)));
     const punkte=w=>(S.herz.has(w)?100:0)+L.filter(l=>l.bereich===w).reduce((a,l)=>a+(l.ziele||[]).filter(z=>S.ziele.has(z)).length*3+((D.deck||{}).empfehlung===l.key?5:0),0)+(w==='jugend'?0.5:0);
     return alle.sort((a,b)=>punkte(b)-punkte(a)); }
@@ -1312,9 +1312,9 @@ ${projektHtml(P)}<section class="sec" id="verein"><div class="ww">
           <small>${rg?(rg.status==='bezahlt'?'Die Rechnung ist bezahlt. Danke.':'Rechnung und Bankdaten stehen gleich darunter.'):esc(rechnungsAusblick(R))}</small>`;
         // Das Foto passt zur Buchung: Stufe, Bande oder Erste zeigt die Erste, sonst die Jugend
         const jugB=vP.some(p=>p.mannschaft||/^(trikot_jugend|aufwaerm_jugend|baelle_jugend|trainer_jugend|team_jugend|zeltlager|ferienspiele|turnier)/.test(p.key)), ersteB=!jugB&&vP.some(p=>/^(supporter|club|premium|p1896|bande_|brust_|aermel_|matchball|sotd|tor_monat|highlights_|stream_)/.test(p.key)), alt0=Z.parentNode.querySelector('.bk-foto');
-        const pol=ersteB?'<figure class="bk-foto"><img src="partner/hero.jpg" alt="Die Erste des SV/BSC Mörlenbach" loading="lazy" decoding="async" style="object-position:center 40%"><figcaption>Die Erste des SV/BSC Mörlenbach</figcaption></figure>'
-          :'<figure class="bk-foto"><img src="partner/jugend.jpg" alt="Jugendspieler des SV/BSC Mörlenbach" loading="lazy" decoding="async" style="object-position:center 80%"><figcaption>Jugend des SV/BSC Mörlenbach</figcaption></figure>';
-        if(!alt0)Z.insertAdjacentHTML('afterend',pol); else if(alt0.querySelector('img').getAttribute('src')!==(ersteB?'partner/hero.jpg':'partner/jugend.jpg'))alt0.outerHTML=pol; }
+        const pol=ersteB?'<figure class="bk-foto"><img src="partner/hero.webp" alt="Die Erste des SV/BSC Mörlenbach" loading="lazy" decoding="async" style="object-position:center 40%"><figcaption>Die Erste des SV/BSC Mörlenbach</figcaption></figure>'
+          :'<figure class="bk-foto"><img src="partner/jugend.webp" alt="Jugendspieler des SV/BSC Mörlenbach" loading="lazy" decoding="async" style="object-position:center 80%"><figcaption>Jugend des SV/BSC Mörlenbach</figcaption></figure>';
+        if(!alt0)Z.insertAdjacentHTML('afterend',pol); else if(alt0.querySelector('img').getAttribute('src')!==(ersteB?'partner/hero.webp':'partner/jugend.webp'))alt0.outerHTML=pol; }
       const W0=$('#korbWeiter'); if(W0)W0.hidden=true; return; }
     { const W0=$('#korbWeiter'); if(W0)W0.hidden=!S.korb.length; const pf=$('.bk-r .bk-foto'); if(pf)pf.remove(); }
     const fokus=document.activeElement&&K.contains(document.activeElement)?document.activeElement:null, fSel=fokus?(fokus.id?'#'+fokus.id:fokus.dataset.sa?`[data-sa="${fokus.dataset.sa}"]`:fokus.dataset.st?`[data-st="${fokus.dataset.st}"]`:fokus.dataset.sp?`[data-sp="${fokus.dataset.sp}"]`:null):null;
